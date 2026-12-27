@@ -1,0 +1,4054 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Damla'nın Yolculuğu</title>
+  <meta name="description" content="Sevimli bir su damlacığını doğa engellerinden geçirerek solmuş çiçekleri canlandırdığınız 2D platform-bulmaca oyunu." />
+  <meta property="og:title" content="Damla'nın Yolculuğu" />
+  <meta property="og:description" content="Sevimli bir su damlacığını doğa engellerinden geçirerek solmuş çiçekleri canlandırdığınız 2D platform-bulmaca oyunu." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fredoka', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+      --font-body: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+      --ink: #123344;
+      --ink-soft: #31566a;
+      --water-1: #38bdf8;
+      --water-2: #0284c7;
+      --water-deep: #0369a1;
+      --leaf-1: #4ade80;
+      --leaf-2: #16a34a;
+      --sun: #fbbf24;
+      --surface: rgba(255, 255, 255, 0.84);
+      --surface-strong: rgba(255, 255, 255, 0.94);
+      --border: rgba(255, 255, 255, 0.72);
+      --shadow: 0 14px 36px rgba(14, 65, 92, 0.16);
+      --shadow-soft: 0 8px 20px rgba(14, 65, 92, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-body);
+      color: var(--ink);
+      background: #ccecf9;
+      touch-action: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    /* Overlay shell */
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(16px, 3vh, 32px) clamp(16px, 4vw, 40px);
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s ease;
+    }
+
+    .screen.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* Top utility bar on menu */
+    .menu-topbar {
+      width: 100%;
+      max-width: 1200px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Icon buttons */
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      transition: transform 0.16s cubic-bezier(0.22, 1.4, 0.36, 1), background 0.16s ease, box-shadow 0.16s ease;
+      font-size: 19px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      transform: scale(1.09) translateY(-1px);
+      background: var(--surface-strong);
+      box-shadow: 0 10px 24px rgba(14, 65, 92, 0.2);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn:focus-visible,
+    .btn:focus-visible,
+    .level-card:focus-visible,
+    .touch-btn:focus-visible {
+      outline: 3px solid #0ea5e9;
+      outline-offset: 2px;
+    }
+
+    /* Main menu center */
+    .menu-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: clamp(18px, 3vh, 28px);
+      width: 100%;
+      max-width: 720px;
+      margin: auto 0;
+      padding-bottom: 12px;
+    }
+
+    /* Animated Logo */
+    .logo-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      animation: floatLogo 3.8s ease-in-out infinite;
+    }
+
+    @keyframes floatLogo {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .logo-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(2.5rem, 6.6vw, 4.6rem);
+      line-height: 1.06;
+      letter-spacing: -0.015em;
+      margin: 0;
+      background: linear-gradient(180deg, #0c7bb3 0%, #0284c7 46%, #0ea5e9 72%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 5px 0 rgba(255, 255, 255, 0.96)) drop-shadow(0 12px 24px rgba(10, 72, 108, 0.2));
+      position: relative;
+      text-wrap: balance;
+    }
+
+    .logo-emblem {
+      width: 66px;
+      height: 66px;
+      margin-bottom: -4px;
+      filter: drop-shadow(0 8px 16px rgba(2, 132, 199, 0.34));
+    }
+
+    .logo-wave {
+      width: min(320px, 76vw);
+      height: 18px;
+      overflow: visible;
+    }
+
+    .logo-wave path {
+      animation: waveShimmer 3.2s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    @keyframes waveShimmer {
+      0%, 100% { transform: translateX(-4px) scaleY(1); }
+      50% { transform: translateX(4px) scaleY(1.22); }
+    }
+
+    .logo-subtitle {
+      margin: 2px 0 0;
+      font-size: clamp(0.98rem, 2vw, 1.16rem);
+      font-weight: 700;
+      color: #16475e;
+      text-shadow: 0 2px 10px rgba(255, 255, 255, 0.92);
+      max-width: 460px;
+    }
+
+    /* Buttons */
+    .menu-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 2px;
+    }
+
+    .btn {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 1.12rem;
+      letter-spacing: 0.01em;
+      padding: 14px 32px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.18s cubic-bezier(0.22, 1.45, 0.36, 1), box-shadow 0.18s ease, background 0.18s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.65);
+      box-shadow: 0 10px 0 #0369a1, 0 16px 32px rgba(2, 132, 199, 0.38), inset 0 2px 0 rgba(255, 255, 255, 0.52);
+      padding: 15px 40px;
+      font-size: 1.24rem;
+    }
+
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 16%;
+      right: 16%;
+      height: 36%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+      pointer-events: none;
+    }
+
+    .btn-primary:hover {
+      transform: scale(1.06) translateY(-2px);
+      box-shadow: 0 12px 0 #0369a1, 0 20px 36px rgba(2, 132, 199, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97) translateY(5px);
+      box-shadow: 0 5px 0 #0369a1, 0 10px 20px rgba(2, 132, 199, 0.3);
+    }
+
+    .btn-secondary {
+      background: var(--surface-strong);
+      color: var(--ink);
+      border-color: rgba(14, 116, 144, 0.2);
+      box-shadow: 0 6px 0 rgba(14, 92, 128, 0.16), 0 12px 24px rgba(14, 65, 92, 0.14);
+    }
+
+    .btn-secondary:hover {
+      transform: scale(1.05) translateY(-2px);
+      background: #ffffff;
+      box-shadow: 0 8px 0 rgba(14, 92, 128, 0.2), 0 14px 28px rgba(14, 65, 92, 0.18);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.96) translateY(3px);
+      box-shadow: 0 3px 0 rgba(14, 92, 128, 0.18);
+    }
+
+    .btn-green {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.65);
+      box-shadow: 0 8px 0 #15803d, 0 14px 28px rgba(22, 163, 74, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.48);
+    }
+
+    .btn-green:hover {
+      transform: scale(1.06) translateY(-2px);
+    }
+
+    .btn-green:active {
+      transform: scale(0.96) translateY(4px);
+      box-shadow: 0 4px 0 #15803d;
+    }
+
+    /* Quick level chips strip inside menu */
+    .quick-levels {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .quick-lvl {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      border-radius: 16px;
+      padding: 8px 14px;
+      min-width: 106px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      box-shadow: 0 6px 16px rgba(14, 65, 92, 0.12);
+      transition: transform 0.17s cubic-bezier(0.22, 1.4, 0.36, 1), background 0.16s ease, box-shadow 0.16s ease;
+      color: var(--ink);
+      font-family: var(--font-body);
+    }
+
+    .quick-lvl:hover {
+      transform: scale(1.07) translateY(-2px);
+      background: #ffffff;
+      box-shadow: 0 10px 22px rgba(14, 65, 92, 0.18);
+    }
+
+    .quick-lvl:active {
+      transform: scale(0.95);
+    }
+
+    .quick-lvl-num {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .quick-lvl-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #2f5568;
+      white-space: nowrap;
+    }
+
+    .quick-lvl-stars {
+      font-size: 0.74rem;
+      color: #d97706;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+
+    .quick-lvl.done {
+      background: rgba(240, 253, 244, 0.92);
+      border-color: rgba(74, 222, 128, 0.65);
+    }
+
+    /* Credits Banner on Main Menu */
+    .credits-strip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 8px 22px rgba(14, 65, 92, 0.14);
+      color: #164459;
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .credits-label {
+      color: #0284c7;
+      font-family: var(--font-display);
+      font-weight: 600;
+    }
+
+    .credits-names {
+      font-family: var(--font-display);
+      font-weight: 600;
+      color: #0f3d52;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .credit-dot {
+      color: #16a34a;
+      font-size: 0.85em;
+    }
+
+    .credits-strip svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    /* Controls hint under buttons */
+    .controls-hint {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #1d4e63;
+      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.9);
+    }
+
+    /* Modal / Level Select / Level Clear */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(14, 48, 68, 0.34);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.24s ease, visibility 0.24s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(242, 250, 255, 0.96) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(10, 52, 76, 0.28);
+      transform: scale(0.94) translateY(12px);
+      transition: transform 0.26s cubic-bezier(0.2, 1.3, 0.36, 1);
+      text-align: center;
+    }
+
+    .modal-backdrop.active .modal-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 3.6vw, 2.25rem);
+      font-weight: 700;
+      color: #0f3d52;
+      margin: 0 0 6px;
+    }
+
+    .modal-sub {
+      margin: 0 0 20px;
+      color: #3d6378;
+      font-weight: 600;
+      font-size: 0.98rem;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .level-card {
+      background: #ffffff;
+      border: 1.5px solid rgba(14, 116, 144, 0.14);
+      border-radius: 20px;
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 6px 16px rgba(14, 65, 92, 0.08);
+      transition: transform 0.17s cubic-bezier(0.22, 1.4, 0.36, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .level-card:hover {
+      transform: scale(1.04) translateY(-2px);
+      border-color: #38bdf8;
+      box-shadow: 0 12px 24px rgba(2, 132, 199, 0.16);
+    }
+
+    .level-card:active {
+      transform: scale(0.97);
+    }
+
+    .level-card.done {
+      border-color: rgba(34, 197, 94, 0.45);
+      background: #f5fef8;
+    }
+
+    .level-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: #0284c7;
+    }
+
+    .level-card-title {
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: #0f3d52;
+      margin: 0;
+    }
+
+    .level-card-desc {
+      font-size: 0.82rem;
+      color: #466b7f;
+      font-weight: 600;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .level-card-stars {
+      font-size: 0.9rem;
+      margin-top: 4px;
+      color: #d97706;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+
+    /* Win Stats */
+    .win-stars {
+      font-size: 2.5rem;
+      letter-spacing: 6px;
+      margin: 8px 0 12px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .win-star {
+      display: inline-block;
+      transition: transform 0.3s ease;
+    }
+
+    .win-star.earned {
+      animation: starPop 0.5s cubic-bezier(0.2, 1.55, 0.35, 1) backwards;
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .win-meta {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-weight: 700;
+      color: #275368;
+      margin-bottom: 22px;
+      font-size: 0.96rem;
+    }
+
+    .win-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    /* In-game HUD */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 15;
+      padding: 12px clamp(12px, 2.5vw, 24px);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    #hud.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .hud-panel {
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .water-gauge {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 170px;
+    }
+
+    .water-bar-track {
+      flex: 1;
+      min-width: 108px;
+      height: 14px;
+      background: rgba(15, 61, 82, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 2px 4px rgba(15, 61, 82, 0.16);
+    }
+
+    .water-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7 0%, #38bdf8 60%, #7dd3fc 100%);
+      transition: width 0.08s linear, background 0.2s ease;
+      position: relative;
+    }
+
+    .water-bar-fill.low {
+      background: linear-gradient(90deg, #ea580c 0%, #f59e0b 100%);
+      animation: lowPulse 0.7s ease-in-out infinite alternate;
+    }
+
+    @keyframes lowPulse {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.22); }
+    }
+
+    .water-bar-fill::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 6px;
+      right: 6px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .water-pct {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.92rem;
+      min-width: 38px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #0f3d52;
+    }
+
+    .hud-level-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: #0f3d52;
+      white-space: nowrap;
+    }
+
+    .hud-sep {
+      color: rgba(15, 61, 82, 0.28);
+      font-weight: 400;
+    }
+
+    .hud-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Toast message */
+    #toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 22;
+      background: rgba(15, 58, 79, 0.88);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      font-weight: 500;
+      padding: 8px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 24px rgba(10, 45, 64, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.2, 1.3, 0.36, 1);
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Touch Controls */
+    #touchControls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      z-index: 16;
+      padding: 0 clamp(14px, 3vw, 28px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    #touchControls.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .touch-cluster {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .touch-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.42);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #0e3f57;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(14, 65, 92, 0.18);
+      transition: transform 0.1s ease, background 0.12s ease;
+      touch-action: none;
+    }
+
+    .touch-btn.jump-btn {
+      width: 72px;
+      height: 72px;
+      background: rgba(56, 189, 248, 0.48);
+      color: #083344;
+      border-color: rgba(255, 255, 255, 0.88);
+    }
+
+    .touch-btn.pressed,
+    .touch-btn:active {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .touch-btn.jump-btn.pressed,
+    .touch-btn.jump-btn:active {
+      background: rgba(56, 189, 248, 0.84);
+      color: #fff;
+    }
+
+    @media (max-width: 720px) {
+      .hud-level-name { display: none; }
+      .water-gauge { min-width: 132px; }
+      .water-bar-track { min-width: 72px; }
+      .quick-lvl { min-width: 84px; padding: 7px 10px; }
+      .quick-lvl-name { font-size: 0.7rem; }
+      .icon-btn { width: 40px; height: 40px; border-radius: 12px; }
+      .hud-panel { padding: 6px 10px; border-radius: 14px; }
+      .touch-btn { width: 56px; height: 56px; }
+      .touch-btn.jump-btn { width: 66px; height: 66px; }
+      .controls-hint { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .logo-wrap, .logo-wave path, .water-bar-fill.low { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="Damla'nın Yolculuğu oyun alanı"></canvas>
+
+  <!-- MAIN MENU -->
+  <section id="menuScreen" class="screen active" aria-label="Ana Menü">
+    <div class="menu-topbar">
+      <button id="menuMuteBtn" class="icon-btn" type="button" title="Sesi Aç / Kapat" aria-label="Sesi Aç veya Kapat">🔊</button>
+    </div>
+
+    <div class="menu-center">
+      <div class="logo-wrap">
+        <svg class="logo-emblem" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="emblemGrad" cx="35%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#e0f7ff" />
+              <stop offset="42%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#0284c7" />
+            </radialGradient>
+          </defs>
+          <path d="M40 6C40 6 14 35.5 14 51.5C14 66 25.6 74 40 74C54.4 74 66 66 66 51.5C66 35.5 40 6 40 6Z" fill="url(#emblemGrad)" stroke="#ffffff" stroke-width="3" />
+          <ellipse cx="29" cy="40" rx="5.5" ry="10" transform="rotate(24 29 40)" fill="rgba(255,255,255,0.68)" />
+          <circle cx="32" cy="53" r="4.2" fill="#0c2d42" />
+          <circle cx="48" cy="53" r="4.2" fill="#0c2d42" />
+          <circle cx="30.6" cy="51.4" r="1.5" fill="#fff" />
+          <circle cx="46.6" cy="51.4" r="1.5" fill="#fff" />
+          <path d="M36 60.5C38.4 63 41.6 63 44 60.5" stroke="#0c2d42" stroke-width="2.4" stroke-linecap="round" />
+          <circle cx="24" cy="58" r="3.2" fill="rgba(251,113,133,0.45)" />
+          <circle cx="56" cy="58" r="3.2" fill="rgba(251,113,133,0.45)" />
+        </svg>
+
+        <h1 class="logo-title">Damla'nın Yolculuğu</h1>
+
+        <svg class="logo-wave" viewBox="0 0 320 20" fill="none" aria-hidden="true">
+          <path d="M8 11C34 2 56 20 82 11C108 2 132 20 158 11C184 2 208 20 234 11C260 2 286 20 312 11" stroke="url(#waveLineGrad)" stroke-width="5" stroke-linecap="round" />
+          <defs>
+            <linearGradient id="waveLineGrad" x1="0" y1="0" x2="320" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="rgba(56,189,248,0.15)" />
+              <stop offset="25%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#0ea5e9" />
+              <stop offset="75%" stop-color="#22c55e" />
+              <stop offset="100%" stop-color="rgba(34,197,94,0.15)" />
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <p class="logo-subtitle">Doğanın engellerini aş, solmuş çiçekleri yeniden canlandır.</p>
+      </div>
+
+      <div class="menu-actions">
+        <button id="playBtn" class="btn btn-primary" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+          <span>Oyuna Başla</span>
+        </button>
+        <button id="levelsBtn" class="btn btn-secondary" type="button">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          <span>Bölümler</span>
+        </button>
+      </div>
+
+      <div id="quickLevels" class="quick-levels" aria-label="Hızlı Bölüm Seçimi"></div>
+
+      <div class="controls-hint">
+        Hareket: ← → / A D &nbsp;·&nbsp; Zıplama: ↑ / W / Boşluk &nbsp;·&nbsp; Yeniden: R
+      </div>
+    </div>
+
+    <footer class="credits-strip" aria-label="Emeği Geçenler">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2.5C12 2.5 5.5 10.2 5.5 14.8C5.5 18.6 8.4 21.5 12 21.5C15.6 21.5 18.5 18.6 18.5 14.8C18.5 10.2 12 2.5 12 2.5Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.6"/>
+        <ellipse cx="9.6" cy="13.5" rx="1.5" ry="2.8" transform="rotate(20 9.6 13.5)" fill="rgba(255,255,255,0.72)"/>
+      </svg>
+      <span class="credits-label">Hazırlayanlar:</span>
+      <span class="credits-names">
+        <span>İrem</span>
+        <span class="credit-dot" aria-hidden="true">•</span>
+        <span>Yıldız</span>
+        <span class="credit-dot" aria-hidden="true">•</span>
+        <span>İlknur</span>
+      </span>
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M20 4C12.5 4 5.5 8.5 4 19.5C14.8 18 20 12.2 20 4Z" fill="#4ade80" stroke="#15803d" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M4.5 19C9 14.5 13 10.5 18.5 5.5" stroke="#15803d" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </footer>
+  </section>
+
+  <!-- IN-GAME HUD -->
+  <header id="hud" aria-label="Oyun Göstergeleri">
+    <div class="hud-group">
+      <div class="hud-panel water-gauge" aria-label="Su Seviyesi">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.5C12 2.5 5.5 10.2 5.5 14.8C5.5 18.6 8.4 21.5 12 21.5C15.6 21.5 18.5 18.6 18.5 14.8C18.5 10.2 12 2.5 12 2.5Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.8"/>
+          <ellipse cx="9.6" cy="13.5" rx="1.4" ry="2.6" transform="rotate(20 9.6 13.5)" fill="#e0f7ff"/>
+        </svg>
+        <div class="water-bar-track">
+          <div id="waterBarFill" class="water-bar-fill"></div>
+        </div>
+        <span id="waterPct" class="water-pct">100%</span>
+      </div>
+
+      <div class="hud-panel hud-level-info">
+        <span id="hudLevelNum">Bölüm 1</span>
+        <span class="hud-level-name hud-sep">·</span>
+        <span id="hudLevelName" class="hud-level-name">Sabah Çiği</span>
+        <span class="hud-sep">·</span>
+        <span class="hud-stat" title="Toplanan Çiğ Damlaları">
+          <span aria-hidden="true">✦</span>
+          <span id="hudDewCount">0/3</span>
+        </span>
+        <span class="hud-sep">·</span>
+        <span class="hud-stat" title="Canlandırılan Çiçekler">
+          <span aria-hidden="true">✿</span>
+          <span id="hudFlowerCount">0/1</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button id="restartBtn" class="icon-btn" type="button" title="Yeniden Başlat (R)" aria-label="Yeniden Başlat">↻</button>
+      <button id="hudMuteBtn" class="icon-btn" type="button" title="Sesi Aç / Kapat (M)" aria-label="Sesi Aç veya Kapat">🔊</button>
+      <button id="homeBtn" class="icon-btn" type="button" title="Ana Menü" aria-label="Ana Menü">⌂</button>
+    </div>
+  </header>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- TOUCH CONTROLS -->
+  <div id="touchControls" aria-label="Dokunmatik Kontroller">
+    <div class="touch-cluster">
+      <button id="btnLeft" class="touch-btn" type="button" aria-label="Sola Git">←</button>
+      <button id="btnRight" class="touch-btn" type="button" aria-label="Sağa Git">→</button>
+    </div>
+    <div class="touch-cluster">
+      <button id="btnJump" class="touch-btn jump-btn" type="button" aria-label="Zıpla">↑</button>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT MODAL -->
+  <div id="levelsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="levelsModalTitle">
+    <div class="modal-card">
+      <h2 id="levelsModalTitle" class="modal-title">Bölüm Seçimi</h2>
+      <p class="modal-sub">Her bölümde 3 çiğ damlasını topla ve solmuş çiçekleri canlandır.</p>
+      <div id="levelGrid" class="level-grid"></div>
+      <button id="closeLevelsBtn" class="btn btn-secondary" type="button">Geri Dön</button>
+    </div>
+  </div>
+
+  <!-- LEVEL COMPLETE MODAL -->
+  <div id="winModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-card">
+      <h2 id="winTitle" class="modal-title">Çiçek Canlandı!</h2>
+      <p id="winSub" class="modal-sub">Harika bir yolculuktu.</p>
+      <div id="winStars" class="win-stars"></div>
+      <div id="winMeta" class="win-meta"></div>
+      <div class="win-actions">
+        <button id="nextLevelBtn" class="btn btn-green" type="button">Sonraki Bölüm →</button>
+        <button id="replayLevelBtn" class="btn btn-secondary" type="button">Tekrar Oyna</button>
+        <button id="winMenuBtn" class="btn btn-secondary" type="button">Ana Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ============================================================
+       1. STORAGE & PROGRESS
+    ============================================================ */
+    const STORAGE_KEY = 'damla_yolculugu_v1';
+    const defaultProgress = { muted: false, stars: [0, 0, 0, 0, 0], completed: [false, false, false, false, false] };
+    let progress = { ...defaultProgress, stars: [...defaultProgress.stars], completed: [...defaultProgress.completed] };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.muted === 'boolean') progress.muted = parsed.muted;
+        if (Array.isArray(parsed.stars)) {
+          for (let i = 0; i < 5; i++) progress.stars[i] = Math.max(0, Math.min(3, Number(parsed.stars[i]) || 0));
+        }
+        if (Array.isArray(parsed.completed)) {
+          for (let i = 0; i < 5; i++) progress.completed[i] = Boolean(parsed.completed[i]);
+        }
+      } catch (_) {}
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      } catch (_) {}
+    }
+
+    loadProgress();
+
+    /* ============================================================
+       2. WEB AUDIO API — REALISTIC SYNTHESIZED FOLEY ENGINE
+    ============================================================ */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.noiseBuf = null;
+        this.pinkBuf = null;
+        this.muted = progress.muted;
+
+        // Continuous loops (watering, hot sizzle, wind)
+        this.waterLoop = null;
+        this.sizzleLoop = null;
+        this.windLoop = null;
+
+        this.stepTimer = 0;
+        this.stepToggle = false;
+        this.lastWaterDropT = 0;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.muted ? 0 : 0.85;
+          this.master.connect(this.ctx.destination);
+          this._buildNoiseBuffers();
+          this._buildContinuousLoops();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      _buildNoiseBuffers() {
+        const sr = this.ctx.sampleRate;
+        // White noise (2s)
+        const len = sr * 2;
+        const wb = this.ctx.createBuffer(1, len, sr);
+        const wd = wb.getChannelData(0);
+        for (let i = 0; i < len; i++) wd[i] = Math.random() * 2 - 1;
+        this.noiseBuf = wb;
+
+        // Pink-ish smooth noise (2s) for lush water & wind
+        const pb = this.ctx.createBuffer(1, len, sr);
+        const pd = pb.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          pd[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.055;
+          b6 = white * 0.115926;
+        }
+        this.pinkBuf = pb;
+      }
+
+      _buildContinuousLoops() {
+        if (!this.ctx) return;
+
+        // 1. Watering / pouring sprinkler loop
+        const wGain = this.ctx.createGain();
+        wGain.gain.value = 0;
+        wGain.connect(this.master);
+
+        const wSrc = this.ctx.createBufferSource();
+        wSrc.buffer = this.pinkBuf;
+        wSrc.loop = true;
+
+        const wBp = this.ctx.createBiquadFilter();
+        wBp.type = 'bandpass';
+        wBp.frequency.value = 1450;
+        wBp.Q.value = 1.2;
+
+        const wLfo = this.ctx.createOscillator();
+        const wLfoGain = this.ctx.createGain();
+        wLfo.frequency.value = 5.4;
+        wLfoGain.gain.value = 420;
+        wLfo.connect(wLfoGain);
+        wLfoGain.connect(wBp.frequency);
+        wLfo.start();
+
+        const wSrc2 = this.ctx.createBufferSource();
+        wSrc2.buffer = this.noiseBuf;
+        wSrc2.loop = true;
+        const wHp = this.ctx.createBiquadFilter();
+        wHp.type = 'highpass';
+        wHp.frequency.value = 3400;
+        const wSprinkleGain = this.ctx.createGain();
+        wSprinkleGain.gain.value = 0.09;
+
+        wSrc.connect(wBp);
+        wBp.connect(wGain);
+        wSrc2.connect(wHp);
+        wHp.connect(wSprinkleGain);
+        wSprinkleGain.connect(wGain);
+        wSrc.start();
+        wSrc2.start();
+        this.waterLoop = { gain: wGain };
+
+        // 2. Hot surface sizzle loop
+        const sGain = this.ctx.createGain();
+        sGain.gain.value = 0;
+        sGain.connect(this.master);
+        const sSrc = this.ctx.createBufferSource();
+        sSrc.buffer = this.noiseBuf;
+        sSrc.loop = true;
+        const sBp = this.ctx.createBiquadFilter();
+        sBp.type = 'bandpass';
+        sBp.frequency.value = 4100;
+        sBp.Q.value = 1.8;
+        sSrc.connect(sBp);
+        sBp.connect(sGain);
+        sSrc.start();
+        this.sizzleLoop = { gain: sGain, bp: sBp };
+
+        // 3. Soft wind current whoosh
+        const vGain = this.ctx.createGain();
+        vGain.gain.value = 0;
+        vGain.connect(this.master);
+        const vSrc = this.ctx.createBufferSource();
+        vSrc.buffer = this.pinkBuf;
+        vSrc.loop = true;
+        const vBp = this.ctx.createBiquadFilter();
+        vBp.type = 'bandpass';
+        vBp.frequency.value = 520;
+        vBp.Q.value = 1.1;
+        vSrc.connect(vBp);
+        vBp.connect(vGain);
+        vSrc.start();
+        this.windLoop = { gain: vGain, bp: vBp };
+      }
+
+      setMuted(m) {
+        this.muted = m;
+        progress.muted = m;
+        saveProgress();
+        if (this.master && this.ctx) {
+          const now = this.ctx.currentTime;
+          this.master.gain.cancelScheduledValues(now);
+          this.master.gain.setTargetAtTime(m ? 0 : 0.85, now, 0.03);
+        }
+      }
+
+      toggleMute() {
+        this.unlock();
+        this.setMuted(!this.muted);
+        if (!this.muted) this.uiClick(true);
+        return this.muted;
+      }
+
+      silenceLoops() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (this.waterLoop) this.waterLoop.gain.gain.setTargetAtTime(0, now, 0.04);
+        if (this.sizzleLoop) this.sizzleLoop.gain.gain.setTargetAtTime(0, now, 0.04);
+        if (this.windLoop) this.windLoop.gain.gain.setTargetAtTime(0, now, 0.05);
+      }
+
+      updateLoops(dt, state) {
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+
+        // Watering stream sound
+        if (this.waterLoop) {
+          this.waterLoop.gain.gain.setTargetAtTime(state.watering ? 0.24 : 0, now, state.watering ? 0.05 : 0.08);
+          if (state.watering && !this.muted && now - this.lastWaterDropT > 0.075 + Math.random() * 0.08) {
+            this.lastWaterDropT = now;
+            this._waterPlink(680 + Math.random() * 750, 0.055);
+          }
+        }
+
+        // Hot surface sizzle
+        if (this.sizzleLoop) {
+          const target = state.onHot ? 0.14 : 0;
+          this.sizzleLoop.gain.gain.setTargetAtTime(target, now, 0.06);
+          if (state.onHot) {
+            this.sizzleLoop.bp.frequency.setTargetAtTime(3400 + Math.sin(now * 9) * 650, now, 0.08);
+          }
+        }
+
+        // Wind rush
+        if (this.windLoop) {
+          const target = state.inWind ? 0.22 : 0;
+          this.windLoop.gain.gain.setTargetAtTime(target, now, 0.09);
+          if (state.inWind) {
+            this.windLoop.bp.frequency.setTargetAtTime(460 + Math.sin(now * 3.5) * 160, now, 0.1);
+          }
+        }
+
+        // Rhythmic wet footstep pitter-patter ("pıt-pıt / şıp-şıp")
+        if (state.grounded && Math.abs(state.vx) > 28 && !state.dead) {
+          const speedRatio = Math.min(1.25, Math.abs(state.vx) / 260);
+          const interval = 0.22 / Math.max(0.58, speedRatio);
+          this.stepTimer += dt;
+          if (this.stepTimer >= interval) {
+            this.stepTimer = 0;
+            this.footstep(state.inPuddle, state.onHot, speedRatio);
+          }
+        } else {
+          this.stepTimer = 0.14; // ready for snappy first step
+        }
+      }
+
+      _waterPlink(freq, vol = 0.08) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.65, now + 0.055);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(vol, now + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      }
+
+      footstep(inPuddle, onHot, intensity = 1) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        this.stepToggle = !this.stepToggle;
+        const alt = this.stepToggle ? 1 : 1.16;
+
+        // 1. Soft bubble pop ("pıt")
+        const osc = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        osc.type = 'sine';
+        const baseF = (inPuddle ? 310 : 240) * alt + (Math.random() - 0.5) * 40;
+        osc.frequency.setValueAtTime(baseF, now);
+        osc.frequency.exponentialRampToValueAtTime(baseF * 1.9, now + 0.032);
+        const popVol = (inPuddle ? 0.1 : 0.08) * Math.min(1, intensity);
+        og.gain.setValueAtTime(0.0001, now);
+        og.gain.linearRampToValueAtTime(popVol, now + 0.005);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+        osc.connect(og);
+        og.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.05);
+
+        // 2. Wet droplet slap noise ("şıp")
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(onHot ? 3600 : (inPuddle ? 1900 : 1250) * alt, now);
+        bp.frequency.exponentialRampToValueAtTime(onHot ? 2200 : 650, now + 0.045);
+        bp.Q.value = inPuddle ? 1.5 : 2.1;
+
+        const ng = this.ctx.createGain();
+        const slapVol = (inPuddle ? 0.14 : onHot ? 0.11 : 0.085) * Math.min(1, intensity);
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(slapVol, now + 0.004);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + (inPuddle ? 0.068 : 0.048));
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(this.master);
+        src.start(now, Math.random() * 1.2, 0.08);
+      }
+
+      jump() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        // Elastic watery "bıyp / plop"
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(195, now);
+        osc.frequency.exponentialRampToValueAtTime(510, now + 0.11);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.17);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.22, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.2);
+
+        // Soft splash burst
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1600, now);
+        bp.frequency.exponentialRampToValueAtTime(750, now + 0.09);
+        bp.Q.value = 1.4;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(0.09, now + 0.008);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(this.master);
+        src.start(now, Math.random(), 0.11);
+      }
+
+      land(impact = 1) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const k = Math.min(1.2, Math.max(0.35, impact));
+        // Soft water thud
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(155 * (0.9 + k * 0.15), now);
+        osc.frequency.exponentialRampToValueAtTime(62, now + 0.09);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.18 * k, now + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.12);
+
+        // Water splash spray
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.pinkBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1850, now);
+        bp.frequency.exponentialRampToValueAtTime(600, now + 0.14);
+        bp.Q.value = 1.0;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(0.24 * k, now + 0.006);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(this.master);
+        src.start(now, Math.random(), 0.16);
+      }
+
+      bounce() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.22);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.3);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.28, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.36);
+
+        this._waterPlink(620, 0.11);
+      }
+
+      dew(countIdx = 1) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const pitches = [1046.5, 1318.5, 1568.0]; // C6, E6, G6
+        const f = pitches[Math.min(2, Math.max(0, countIdx - 1))];
+        // Main crystal chime
+        [1, 2].forEach((mult, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = i === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(f * mult, now + i * 0.02);
+          g.gain.setValueAtTime(0.0001, now + i * 0.02);
+          g.gain.linearRampToValueAtTime(i === 0 ? 0.2 : 0.07, now + i * 0.02 + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48 - i * 0.1);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(now + i * 0.02);
+          osc.stop(now + 0.52);
+        });
+        // Subtle water sparkle echo
+        this._waterPlink(f * 0.75, 0.07);
+        setTimeout(() => this._waterPlink(f * 1.25, 0.06), 75);
+      }
+
+      puddleEnter() {
+        if (!this.ctx || this.muted) return;
+        this.land(0.75);
+        this._waterPlink(460 + Math.random() * 200, 0.08);
+        setTimeout(() => this._waterPlink(620 + Math.random() * 200, 0.06), 65);
+      }
+
+      hurt() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        // Evaporating descending tone + hiss pop
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(980, now);
+        lp.frequency.exponentialRampToValueAtTime(220, now + 0.34);
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.34);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.16, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+        osc.connect(lp);
+        lp.connect(g);
+        g.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.38);
+
+        // Steam puff
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2800, now);
+        bp.Q.value = 0.9;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(0.2, now + 0.015);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        src.connect(bp);
+        bp.connect(ng);
+        ng.connect(this.master);
+        src.start(now, 0, 0.36);
+      }
+
+      checkpoint() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        [783.99, 1046.5].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          const t = now + idx * 0.095;
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.16, t + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 0.46);
+        });
+      }
+
+      bloom() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        // Ascending joyful harp arpeggio
+        const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+        notes.forEach((f, i) => {
+          const t = now + i * 0.068;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.16, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(t);
+          osc.stop(t + 0.7);
+        });
+      }
+
+      victory() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        // Lush warm celebratory fanfare + bell chimes
+        const melody = [
+          { f: 523.25, t: 0.00, d: 0.28, v: 0.18 }, // C5
+          { f: 659.25, t: 0.13, d: 0.28, v: 0.18 }, // E5
+          { f: 783.99, t: 0.26, d: 0.30, v: 0.19 }, // G5
+          { f: 1046.50, t: 0.40, d: 0.55, v: 0.22 }, // C6
+          { f: 987.77, t: 0.66, d: 0.20, v: 0.16 }, // B5
+          { f: 1046.50, t: 0.82, d: 0.22, v: 0.18 }, // C6
+          { f: 1174.66, t: 0.99, d: 0.26, v: 0.18 }, // D6
+          { f: 1318.51, t: 1.18, d: 1.10, v: 0.24 }, // E6
+        ];
+        // Warm chord pads
+        const pads = [
+          { freqs: [261.63, 329.63, 392.00], t: 0.0, d: 0.95 },
+          { freqs: [293.66, 392.00, 493.88], t: 0.65, d: 0.65 },
+          { freqs: [261.63, 329.63, 392.00, 523.25], t: 1.18, d: 1.35 }
+        ];
+
+        pads.forEach(p => {
+          p.freqs.forEach(f => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            const t = now + p.t;
+            osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(0.065, t + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + p.d);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(t);
+            osc.stop(t + p.d + 0.05);
+          });
+        });
+
+        melody.forEach(n => {
+          const t = now + n.t;
+          // Bell body
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.f, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(n.v, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + n.d);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(t);
+          osc.stop(t + n.d + 0.05);
+
+          // Bright bell harmonic
+          const h = this.ctx.createOscillator();
+          const hg = this.ctx.createGain();
+          h.type = 'sine';
+          h.frequency.setValueAtTime(n.f * 2, t);
+          hg.gain.setValueAtTime(0.0001, t);
+          hg.gain.linearRampToValueAtTime(n.v * 0.35, t + 0.01);
+          hg.gain.exponentialRampToValueAtTime(0.0001, t + n.d * 0.72);
+          h.connect(hg);
+          hg.connect(this.master);
+          h.start(t);
+          h.stop(t + n.d + 0.05);
+        });
+      }
+
+      uiClick(loud = false) {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(loud ? 520 : 620, now);
+        osc.frequency.exponentialRampToValueAtTime(loud ? 880 : 940, now + 0.055);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(loud ? 0.14 : 0.06, now + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+        osc.connect(g);
+        g.connect(this.master);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+
+      uiHover() {
+        if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
+        this.uiClick(false);
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    /* ============================================================
+       3. LEVEL DEFINITIONS (5 DISTINCT, REACHABILITY-VERIFIED LEVELS)
+       Jump apex = ~111 px | Flat jump reach = ~213 px | Safe gap <= 165 px
+       Mushroom bounce apex = ~227 px | Upward wind lifts continuously
+    ============================================================ */
+    const LEVELS = [
+      // BÖLÜM 1: Sabah Çiği (Öğretici) - Papatya
+      {
+        id: 1,
+        name: 'Sabah Çiği',
+        shortDesc: 'Temel hareket, çiğ damlaları ve ilk papatyayı sulama.',
+        flowerLabel: 'Papatya',
+        flowerIcon: '🌼',
+        theme: {
+          skyTop: '#96daf7',
+          skyMid: '#d5f2fc',
+          skyBot: '#fef5d8',
+          sunColor: '#fff3a8',
+          hill1: '#8fd1a6',
+          hill2: '#5fb882',
+          hill3: '#3c9662',
+          grassTop: '#4ec968',
+          grassSide: '#329e4f',
+          dirtTop: '#b07b4d',
+          dirtBot: '#7d5030',
+          fog: 'rgba(255,255,255,0.22)'
+        },
+        worldW: 1920,
+        worldH: 760,
+        start: { x: 110, y: 500 },
+        platforms: [
+          { x: 0, y: 560, w: 500, h: 260, type: 'grass' },
+          { x: 605, y: 525, w: 300, h: 295, type: 'grass' },
+          { x: 700, y: 430, w: 120, h: 30, type: 'wood' }, // optional raised shelf
+          { x: 995, y: 540, w: 380, h: 280, type: 'grass' },
+          { x: 1475, y: 500, w: 460, h: 320, type: 'grass' }
+        ],
+        puddles: [
+          { x: 290, y: 560, w: 125 },
+          { x: 1110, y: 540, w: 150 }
+        ],
+        dews: [
+          { x: 552, y: 455 },
+          { x: 760, y: 375 },
+          { x: 1425, y: 440 }
+        ],
+        mushrooms: [],
+        thorns: [],
+        winds: [],
+        checkpoints: [
+          { x: 1045, y: 540 }
+        ],
+        signs: [
+          { x: 175, y: 560, kind: 'move' },
+          { x: 465, y: 560, kind: 'jump' },
+          { x: 1565, y: 500, kind: 'water' }
+        ],
+        flowers: [
+          { x: 1735, y: 500, kind: 'daisy', name: 'Papatya' }
+        ]
+      },
+
+      // BÖLÜM 2: Yaylı Mantarlar - Gelincik
+      {
+        id: 2,
+        name: 'Yaylı Mantarlar',
+        shortDesc: 'Zıplama mantarları, ilk dikenler ve yüksek tepeler.',
+        flowerLabel: 'Gelincik',
+        flowerIcon: '🌺',
+        theme: {
+          skyTop: '#7ccdf2',
+          skyMid: '#c6eefb',
+          skyBot: '#f3fce2',
+          sunColor: '#ffefa0',
+          hill1: '#86cc9c',
+          hill2: '#55ab78',
+          hill3: '#348358',
+          grassTop: '#45be68',
+          grassSide: '#2c8f4b',
+          dirtTop: '#a3714b',
+          dirtBot: '#6d472c',
+          fog: 'rgba(232,255,235,0.2)'
+        },
+        worldW: 2280,
+        worldH: 820,
+        start: { x: 100, y: 560 },
+        platforms: [
+          { x: 0, y: 620, w: 390, h: 260, type: 'grass' },
+          { x: 430, y: 470, w: 280, h: 410, type: 'grass' },
+          { x: 775, y: 590, w: 420, h: 290, type: 'grass' },
+          { x: 1265, y: 540, w: 320, h: 340, type: 'grass' },
+          { x: 1620, y: 380, w: 220, h: 40, type: 'wood' }, // high reward terrace
+          { x: 1660, y: 560, w: 620, h: 320, type: 'grass' }
+        ],
+        puddles: [
+          { x: 155, y: 620, w: 110 },
+          { x: 1060, y: 590, w: 110 },
+          { x: 1750, y: 560, w: 120 }
+        ],
+        dews: [
+          { x: 380, y: 345 },
+          { x: 960, y: 415 },
+          { x: 1730, y: 325 }
+        ],
+        mushrooms: [
+          { x: 320, y: 620, power: -840 },
+          { x: 870, y: 590, power: -820 },
+          { x: 1515, y: 540, power: -860 }
+        ],
+        thorns: [
+          { x: 525, y: 470, w: 72 },
+          { x: 935, y: 590, w: 80 },
+          { x: 1345, y: 540, w: 92 },
+          { x: 1920, y: 560, w: 76 }
+        ],
+        winds: [],
+        checkpoints: [
+          { x: 1135, y: 590 }
+        ],
+        signs: [
+          { x: 265, y: 620, kind: 'bounce' }
+        ],
+        flowers: [
+          { x: 2135, y: 560, kind: 'poppy', name: 'Gelincik' }
+        ]
+      },
+
+      // BÖLÜM 3: Kızgın Kayalar - Lale
+      {
+        id: 3,
+        name: 'Kızgın Kayalar',
+        shortDesc: 'Sıcak yüzeylerden hızla geç, su birikintileriyle yenilen ve Laleyi kurtar.',
+        flowerLabel: 'Lale',
+        flowerIcon: '🌷',
+        theme: {
+          skyTop: '#7dc5ec',
+          skyMid: '#fae2b8',
+          skyBot: '#f8cc99',
+          sunColor: '#ffe07d',
+          hill1: '#d9a473',
+          hill2: '#be7d52',
+          hill3: '#945b39',
+          grassTop: '#70b858',
+          grassSide: '#4b8a3f',
+          dirtTop: '#c48350',
+          dirtBot: '#8b4e2b',
+          fog: 'rgba(255,220,175,0.22)'
+        },
+        worldW: 2520,
+        worldH: 780,
+        start: { x: 100, y: 520 },
+        platforms: [
+          { x: 0, y: 580, w: 300, h: 260, type: 'grass' },
+          { x: 300, y: 580, w: 290, h: 260, type: 'hot' },
+          { x: 590, y: 550, w: 230, h: 290, type: 'grass' },
+          { x: 890, y: 530, w: 280, h: 310, type: 'hot' },
+          { x: 965, y: 438, w: 120, h: 28, type: 'wood' }, // cool refuge
+          { x: 1170, y: 530, w: 240, h: 310, type: 'grass' },
+          { x: 1470, y: 560, w: 310, h: 280, type: 'hot' },
+          { x: 1610, y: 410, w: 110, h: 28, type: 'wood' }, // high dew ledge
+          { x: 1850, y: 540, w: 180, h: 300, type: 'grass' },
+          { x: 2030, y: 540, w: 190, h: 300, type: 'hot' },
+          { x: 2220, y: 510, w: 300, h: 330, type: 'grass' }
+        ],
+        puddles: [
+          { x: 150, y: 580, w: 115 },
+          { x: 620, y: 550, w: 115 },
+          { x: 1225, y: 530, w: 135 },
+          { x: 1885, y: 540, w: 115 }
+        ],
+        dews: [
+          { x: 1025, y: 382 },
+          { x: 1665, y: 350 },
+          { x: 2125, y: 465 }
+        ],
+        mushrooms: [
+          { x: 1505, y: 560, power: -820 }
+        ],
+        thorns: [
+          { x: 758, y: 550, w: 46 },
+          { x: 1690, y: 560, w: 72 }
+        ],
+        winds: [],
+        checkpoints: [
+          { x: 1198, y: 530 }
+        ],
+        signs: [
+          { x: 268, y: 580, kind: 'heat' }
+        ],
+        flowers: [
+          { x: 2375, y: 510, kind: 'tulip', name: 'Lale' }
+        ]
+      },
+
+      // BÖLÜM 4: Rüzgarlı Vadi - Ayçiçeği
+      {
+        id: 4,
+        name: 'Rüzgarlı Vadi',
+        shortDesc: 'Hareketli platformlar, rüzgar akımları ve gökyüzü geçitleri.',
+        flowerLabel: 'Ayçiçeği',
+        flowerIcon: '🌻',
+        theme: {
+          skyTop: '#60b6ea',
+          skyMid: '#b5e3fb',
+          skyBot: '#edf8fe',
+          sunColor: '#fff4b5',
+          hill1: '#8dc8c8',
+          hill2: '#5ca3a8',
+          hill3: '#3c7a82',
+          grassTop: '#56c77d',
+          grassSide: '#339959',
+          dirtTop: '#9c785c',
+          dirtBot: '#6b4e38',
+          fog: 'rgba(225,248,255,0.28)'
+        },
+        worldW: 2660,
+        worldH: 880,
+        start: { x: 100, y: 590 },
+        platforms: [
+          { x: 0, y: 650, w: 340, h: 270, type: 'grass' },
+          { x: 480, y: 440, w: 230, h: 480, type: 'grass' },
+          { x: 755, y: 470, w: 150, h: 32, type: 'moving', moveX: 195, moveY: 0, speed: 1.3 },
+          { x: 1135, y: 490, w: 255, h: 430, type: 'grass' },
+          { x: 1680, y: 520, w: 220, h: 400, type: 'grass' },
+          { x: 1965, y: 500, w: 130, h: 32, type: 'moving', moveX: 0, moveY: -155, speed: 1.25 },
+          { x: 2150, y: 360, w: 120, h: 30, type: 'wood' }, // sky dew perch
+          { x: 2280, y: 470, w: 380, h: 450, type: 'grass' }
+        ],
+        puddles: [
+          { x: 165, y: 650, w: 110 },
+          { x: 1215, y: 490, w: 120 },
+          { x: 1715, y: 520, w: 105 }
+        ],
+        dews: [
+          { x: 405, y: 345 },
+          { x: 1540, y: 395 },
+          { x: 2210, y: 305 }
+        ],
+        mushrooms: [],
+        thorns: [
+          { x: 565, y: 440, w: 66 },
+          { x: 1845, y: 520, w: 50 },
+          { x: 2335, y: 470, w: 66 }
+        ],
+        winds: [
+          // Upward lift shaft to first cliff
+          { x: 350, y: 270, w: 120, h: 420, vx: 0, vy: -1 },
+          // Sideways rightward breeze over wide canyon
+          { x: 1385, y: 320, w: 305, h: 240, vx: 1, vy: -0.25 }
+        ],
+        checkpoints: [
+          { x: 1185, y: 490 }
+        ],
+        signs: [
+          { x: 295, y: 650, kind: 'wind' }
+        ],
+        flowers: [
+          { x: 2515, y: 470, kind: 'sunflower', name: 'Ayçiçeği' }
+        ]
+      },
+
+      // BÖLÜM 5: Büyük Bahçe (Final) - Zambak & Gül
+      {
+        id: 5,
+        name: 'Büyük Bahçe',
+        shortDesc: 'Tüm engellerin buluştuğu final bahçesi. Zambak ve Gülü birlikte yeşert!',
+        flowerLabel: 'Zambak ve Gül',
+        flowerIcon: '🌹',
+        theme: {
+          skyTop: '#6ab4e6',
+          skyMid: '#f6d8c4',
+          skyBot: '#fdefbe',
+          sunColor: '#ffdf8e',
+          hill1: '#8dc79c',
+          hill2: '#559e72',
+          hill3: '#357452',
+          grassTop: '#4bc66e',
+          grassSide: '#2c8e4d',
+          dirtTop: '#a8744e',
+          dirtBot: '#6e472d',
+          fog: 'rgba(255,235,205,0.22)'
+        },
+        worldW: 3040,
+        worldH: 880,
+        start: { x: 95, y: 580 },
+        platforms: [
+          { x: 0, y: 640, w: 310, h: 280, type: 'grass' },
+          { x: 350, y: 510, w: 220, h: 410, type: 'hot' },
+          { x: 570, y: 510, w: 170, h: 410, type: 'grass' },
+          { x: 780, y: 525, w: 140, h: 32, type: 'moving', moveX: 175, moveY: 0, speed: 1.4 },
+          { x: 1125, y: 540, w: 250, h: 380, type: 'grass' },
+          // Upper garden terrace holding Lily (Zambak)
+          { x: 1320, y: 340, w: 280, h: 42, type: 'wood' },
+          // Lower bridge continuing right
+          { x: 1470, y: 560, w: 240, h: 360, type: 'hot' },
+          { x: 1710, y: 560, w: 260, h: 360, type: 'grass' },
+          { x: 2225, y: 520, w: 210, h: 400, type: 'grass' },
+          { x: 2435, y: 520, w: 185, h: 400, type: 'hot' },
+          { x: 2465, y: 428, w: 120, h: 28, type: 'wood' }, // final dew arch (reachable jump)
+          { x: 2620, y: 490, w: 420, h: 430, type: 'grass' }
+        ],
+        puddles: [
+          { x: 118, y: 640, w: 92 },
+          { x: 585, y: 510, w: 95 },
+          { x: 1175, y: 540, w: 105 },
+          { x: 1775, y: 560, w: 100 },
+          { x: 2270, y: 520, w: 95 }
+        ],
+        dews: [
+          { x: 935, y: 425 },
+          { x: 1825, y: 345 },
+          { x: 2525, y: 372 }
+        ],
+        mushrooms: [
+          { x: 256, y: 640, power: -840 },
+          { x: 1735, y: 560, power: -860 }
+        ],
+        thorns: [
+          { x: 695, y: 510, w: 42 },
+          { x: 1320, y: 540, w: 48 },
+          { x: 1900, y: 560, w: 54 },
+          { x: 2382, y: 520, w: 44 }
+        ],
+        winds: [
+          // Upward lift straight to Lily (Zambak) terrace
+          { x: 1190, y: 240, w: 115, h: 310, vx: 0, vy: -1 },
+          // Sideways wind sweeping across chasm to final segment
+          { x: 1965, y: 350, w: 265, h: 245, vx: 1, vy: -0.2 }
+        ],
+        checkpoints: [
+          { x: 1150, y: 540 },
+          { x: 2248, y: 520 }
+        ],
+        signs: [],
+        flowers: [
+          { x: 1495, y: 340, kind: 'lily', name: 'Zambak' },
+          { x: 2855, y: 490, kind: 'rose', name: 'Gül' }
+        ]
+      }
+    ];
+
+    /* ============================================================
+       4. CANVAS & STATE
+    ============================================================ */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let vw = window.innerWidth;
+    let vh = window.innerHeight;
+    let dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    function resize() {
+      vw = window.innerWidth;
+      vh = window.innerHeight;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(vw * dpr);
+      canvas.height = Math.round(vh * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // DOM refs
+    const menuScreen = document.getElementById('menuScreen');
+    const hud = document.getElementById('hud');
+    const touchControls = document.getElementById('touchControls');
+    const levelsModal = document.getElementById('levelsModal');
+    const winModal = document.getElementById('winModal');
+    const toastEl = document.getElementById('toast');
+
+    const waterBarFill = document.getElementById('waterBarFill');
+    const waterPct = document.getElementById('waterPct');
+    const hudLevelNum = document.getElementById('hudLevelNum');
+    const hudLevelName = document.getElementById('hudLevelName');
+    const hudDewCount = document.getElementById('hudDewCount');
+    const hudFlowerCount = document.getElementById('hudFlowerCount');
+    const menuMuteBtn = document.getElementById('menuMuteBtn');
+    const hudMuteBtn = document.getElementById('hudMuteBtn');
+
+    function syncMuteIcons() {
+      const icon = sfx.muted ? '🔇' : '🔊';
+      menuMuteBtn.textContent = icon;
+      hudMuteBtn.textContent = icon;
+    }
+    syncMuteIcons();
+
+    let toastTimer = null;
+    function showToast(msg, ms = 1800) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+    }
+
+    // Input state
+    const keys = { left: false, right: false, jump: false };
+    let jumpJustPressed = false;
+    let jumpReleased = false;
+    const pointer = { x: vw / 2, y: vh / 2 };
+
+    window.addEventListener('mousemove', e => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    });
+
+    window.addEventListener('keydown', e => {
+      sfx.unlock();
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key) || e.code === 'Space') {
+        e.preventDefault();
+      }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        if (!keys.jump) jumpJustPressed = true;
+        keys.jump = true;
+      }
+      if (e.code === 'KeyR' && mode === 'playing') {
+        sfx.uiClick(true);
+        restartLevel(true);
+      }
+      if (e.code === 'KeyM') {
+        sfx.toggleMute();
+        syncMuteIcons();
+      }
+      if (e.code === 'Escape') {
+        if (levelsModal.classList.contains('active')) {
+          levelsModal.classList.remove('active');
+        } else if (mode === 'playing') {
+          goMenu();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        keys.jump = false;
+        jumpReleased = true;
+      }
+    });
+
+    function bindTouchBtn(id, key) {
+      const el = document.getElementById(id);
+      const onDown = e => {
+        e.preventDefault();
+        sfx.unlock();
+        if (key === 'jump' && !keys.jump) jumpJustPressed = true;
+        keys[key] = true;
+        el.classList.add('pressed');
+      };
+      const onUp = e => {
+        e.preventDefault();
+        if (key === 'jump') jumpReleased = true;
+        keys[key] = false;
+        el.classList.remove('pressed');
+      };
+      el.addEventListener('pointerdown', onDown);
+      el.addEventListener('pointerup', onUp);
+      el.addEventListener('pointercancel', onUp);
+      el.addEventListener('pointerleave', onUp);
+    }
+    bindTouchBtn('btnLeft', 'left');
+    bindTouchBtn('btnRight', 'right');
+    bindTouchBtn('btnJump', 'jump');
+
+    /* ============================================================
+       5. GAME MODE, CAMERA, PARTICLES, AMBIENCE
+    ============================================================ */
+    let mode = 'menu'; // 'menu' | 'playing' | 'won'
+    let levelIndex = 0;
+    let level = null;
+    let worldTime = 0;
+    let levelElapsed = 0;
+
+    let camera = { x: 0, y: 0, shake: 0 };
+    let particles = [];
+    let confetti = [];
+    let clouds = [];
+    let motes = [];
+    let menuDrops = [];
+
+    function initAmbience() {
+      clouds = [];
+      for (let i = 0; i < 8; i++) {
+        clouds.push({
+          x: Math.random() * 1800,
+          y: 45 + Math.random() * 210,
+          scale: 0.65 + Math.random() * 0.9,
+          speed: 10 + Math.random() * 18,
+          alpha: 0.6 + Math.random() * 0.35
+        });
+      }
+      motes = [];
+      for (let i = 0; i < 36; i++) {
+        motes.push({
+          x: Math.random() * vw,
+          y: Math.random() * vh,
+          r: 1.5 + Math.random() * 3.2,
+          vy: -12 - Math.random() * 22,
+          drift: 0.6 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.25 + Math.random() * 0.55
+        });
+      }
+      menuDrops = [];
+      for (let i = 0; i < 14; i++) {
+        menuDrops.push({
+          x: Math.random() * vw,
+          y: Math.random() * vh,
+          r: 5 + Math.random() * 9,
+          vy: -18 - Math.random() * 28,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.22 + Math.random() * 0.36
+        });
+      }
+    }
+    initAmbience();
+
+    /* ============================================================
+       6. PLAYER & LEVEL INITIALIZATION
+    ============================================================ */
+    const GRAVITY = 1480;
+    const MOVE_SPEED = 278;
+    const JUMP_VEL = -575;
+    const BASE_RADIUS = 23;
+
+    let player = null;
+    let respawnPoint = { x: 100, y: 500 };
+
+    function createPlayer(x, y) {
+      return {
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        water: 100,
+        radius: BASE_RADIUS,
+        grounded: false,
+        onHot: false,
+        inPuddle: false,
+        wasInPuddle: false,
+        inWind: false,
+        coyote: 0,
+        jumpBuf: 0,
+        facing: 1,
+        lookX: 1,
+        lookY: 0,
+        blinkTimer: 2.5 + Math.random() * 2,
+        blinking: false,
+        blinkDuration: 0,
+        scaleX: 1,
+        scaleY: 1,
+        tilt: 0,
+        squashVelX: 0,
+        squashVelY: 0,
+        trailTimer: 0,
+        steamTimer: 0,
+        splashTimer: 0,
+        wateringTarget: null,
+        happyTimer: 0,
+        dead: false,
+        respawnTimer: 0
+      };
+    }
+
+    function loadLevel(idx, keepRespawn = false) {
+      levelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
+      const def = LEVELS[levelIndex];
+      level = {
+        ...def,
+        platforms: def.platforms.map(p => ({
+          ...p,
+          baseX: p.x,
+          baseY: p.y,
+          vx: 0,
+          vy: 0,
+          phase: Math.random() * Math.PI * 2
+        })),
+        puddles: def.puddles.map(pd => ({ ...pd })),
+        dews: def.dews.map(d => ({ ...d, collected: false, phase: Math.random() * Math.PI * 2 })),
+        mushrooms: def.mushrooms.map(m => ({ ...m, squash: 0 })),
+        thorns: def.thorns.map(t => ({ ...t })),
+        winds: def.winds.map(w => ({ ...w })),
+        checkpoints: def.checkpoints.map(c => ({ ...c, active: false, glow: 0 })),
+        signs: def.signs ? def.signs.map(s => ({ ...s })) : [],
+        flowers: def.flowers.map(f => ({
+          ...f,
+          progress: 0, // 0 = wilted, 1 = full bloom
+          bloomed: false,
+          swayPhase: Math.random() * Math.PI * 2,
+          burstTimer: 0
+        }))
+      };
+
+      if (!keepRespawn) {
+        respawnPoint = { x: def.start.x, y: def.start.y };
+        levelElapsed = 0;
+      }
+      player = createPlayer(respawnPoint.x, respawnPoint.y);
+      particles = [];
+      confetti = [];
+      camera.shake = 0;
+      mode = 'playing';
+      menuScreen.classList.remove('active');
+      levelsModal.classList.remove('active');
+      winModal.classList.remove('active');
+      hud.classList.add('active');
+      touchControls.classList.add('active');
+      updateHUD();
+      centerCameraInstant();
+    }
+
+    function restartLevel(full = true) {
+      if (full) {
+        respawnPoint = { x: level.start.x, y: level.start.y };
+        loadLevel(levelIndex, false);
+      } else {
+        // Respawn at active checkpoint keeping collected dews and bloomed flowers
+        player = createPlayer(respawnPoint.x, respawnPoint.y);
+        player.water = 100;
+        spawnBurst(player.x, player.y, '#38bdf8', 16, 170);
+        centerCameraInstant();
+      }
+    }
+
+    function centerCameraInstant() {
+      const scale = getViewScale();
+      const viewW = vw / scale;
+      const viewH = vh / scale;
+      camera.x = Math.max(0, Math.min(level.worldW - viewW, player.x - viewW * 0.35));
+      camera.y = Math.max(0, Math.min(level.worldH - viewH, player.y - viewH * 0.56));
+    }
+
+    function getViewScale() {
+      // Keeps vertical framing comfortable across desktop and mobile
+      return Math.max(0.72, Math.min(1.18, vh / 700));
+    }
+
+    function updateHUD() {
+      if (!level || !player) return;
+      const pct = Math.max(0, Math.min(100, Math.round(player.water)));
+      waterBarFill.style.width = `${pct}%`;
+      waterBarFill.classList.toggle('low', pct <= 26);
+      waterPct.textContent = `${pct}%`;
+      hudLevelNum.textContent = `Bölüm ${level.id}`;
+      hudLevelName.textContent = level.name;
+      const got = level.dews.filter(d => d.collected).length;
+      hudDewCount.textContent = `${got}/${level.dews.length}`;
+      const bloomed = level.flowers.filter(f => f.bloomed).length;
+      hudFlowerCount.textContent = `${bloomed}/${level.flowers.length}`;
+    }
+
+    /* ============================================================
+       7. PARTICLE SYSTEM
+    ============================================================ */
+    function spawnParticle(p) {
+      particles.push({
+        x: p.x, y: p.y,
+        vx: p.vx || 0, vy: p.vy || 0,
+        r: p.r || 4,
+        color: p.color || '#38bdf8',
+        life: p.life || 0.5,
+        maxLife: p.life || 0.5,
+        grav: p.grav !== undefined ? p.grav : 420,
+        kind: p.kind || 'drop', // 'drop' | 'steam' | 'sparkle' | 'petal' | 'ring'
+        rot: p.rot || 0,
+        vrot: p.vrot || 0,
+        alpha: p.alpha !== undefined ? p.alpha : 1
+      });
+    }
+
+    function spawnBurst(x, y, color, count = 12, speed = 200, kind = 'drop') {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const sp = speed * (0.45 + Math.random() * 0.7);
+        spawnParticle({
+          x, y,
+          vx: Math.cos(ang) * sp,
+          vy: Math.sin(ang) * sp - (kind === 'drop' ? 75 : 30),
+          r: kind === 'sparkle' ? 4 + Math.random() * 4 : 3 + Math.random() * 4.5,
+          color,
+          life: 0.38 + Math.random() * 0.42,
+          grav: kind === 'steam' ? -70 : kind === 'sparkle' ? 120 : 520,
+          kind,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 8
+        });
+      }
+    }
+
+    function spawnFlowerConfetti(cx, cy, count = 38) {
+      const palette = ['#f472b6', '#fb7185', '#fbbf24', '#38bdf8', '#4ade80', '#a78bfa', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+        const sp = 180 + Math.random() * 340;
+        confetti.push({
+          x: cx + (Math.random() - 0.5) * 30,
+          y: cy - 10 + (Math.random() - 0.5) * 20,
+          vx: Math.cos(ang) * sp,
+          vy: Math.sin(ang) * sp - 90,
+          w: 7 + Math.random() * 6,
+          h: 4 + Math.random() * 4,
+          color: palette[i % palette.length],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 9,
+          life: 2.2 + Math.random() * 1.8,
+          maxLife: 4,
+          sway: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        p.vy += p.grav * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vrot * dt;
+        if (p.kind === 'steam') {
+          p.r += dt * 16;
+          p.vx += Math.sin(worldTime * 5 + i) * 18 * dt;
+        }
+      }
+
+      for (let i = confetti.length - 1; i >= 0; i--) {
+        const c = confetti[i];
+        c.life -= dt;
+        if (c.life <= 0) {
+          confetti.splice(i, 1);
+          continue;
+        }
+        c.vy += 260 * dt;
+        c.vx *= 0.992;
+        c.x += (c.vx + Math.sin(worldTime * 5 + c.sway) * 45) * dt;
+        c.y += c.vy * dt;
+        c.rot += c.vrot * dt;
+      }
+    }
+
+    /* ============================================================
+       8. PHYSICS & GAMEPLAY LOOP
+    ============================================================ */
+    function killPlayer(reason) {
+      if (player.dead) return;
+      player.dead = true;
+      player.respawnTimer = 0.78;
+      camera.shake = 10;
+      sfx.hurt();
+      sfx.silenceLoops();
+
+      if (reason === 'dry') {
+        spawnBurst(player.x, player.y, 'rgba(255,255,255,0.85)', 18, 120, 'steam');
+        showToast('Su tamamen buharlaştı!', 1300);
+      } else if (reason === 'thorn') {
+        spawnBurst(player.x, player.y, '#38bdf8', 22, 260, 'drop');
+        spawnBurst(player.x, player.y, '#e0f7ff', 10, 170, 'sparkle');
+        showToast('Dikenlere çarptın!', 1300);
+      } else {
+        spawnBurst(player.x, player.y, '#7dd3fc', 16, 180, 'drop');
+      }
+    }
+
+    function updateGameplay(dt) {
+      if (!level || !player) return;
+
+      if (mode === 'playing') {
+        levelElapsed += dt;
+      }
+
+      // 1. Update moving platforms first
+      for (const plat of level.platforms) {
+        if (plat.type === 'moving') {
+          const prevX = plat.x;
+          const prevY = plat.y;
+          plat.phase += dt * plat.speed;
+          const s = (Math.sin(plat.phase) + 1) * 0.5;
+          plat.x = plat.baseX + (plat.moveX || 0) * s;
+          plat.y = plat.baseY + (plat.moveY || 0) * s;
+          plat.vx = (plat.x - prevX) / dt;
+          plat.vy = (plat.y - prevY) / dt;
+        }
+      }
+
+      // Mushroom spring recovery
+      for (const m of level.mushrooms) {
+        if (m.squash > 0) m.squash = Math.max(0, m.squash - dt * 5.2);
+      }
+
+      // Checkpoint glow
+      for (const cp of level.checkpoints) {
+        if (cp.active && cp.glow < 1) cp.glow = Math.min(1, cp.glow + dt * 3);
+      }
+
+      // Handle dead / respawning
+      if (player.dead) {
+        player.respawnTimer -= dt;
+        if (player.respawnTimer <= 0) {
+          restartLevel(false);
+        }
+        updateParticles(dt);
+        return;
+      }
+
+      // Dynamic radius tied to water level (62% to 110%)
+      const targetR = BASE_RADIUS * (0.64 + 0.44 * (player.water / 100));
+      player.radius += (targetR - player.radius) * Math.min(1, dt * 10);
+
+      // Horizontal input (disabled if won celebration)
+      let moveDir = 0;
+      if (mode === 'playing') {
+        if (keys.left) moveDir -= 1;
+        if (keys.right) moveDir += 1;
+      }
+
+      const accel = player.grounded ? 2150 : 1450;
+      const targetVx = moveDir * MOVE_SPEED;
+      if (moveDir !== 0) {
+        player.facing = moveDir;
+        if (player.vx < targetVx) player.vx = Math.min(targetVx, player.vx + accel * dt);
+        else if (player.vx > targetVx) player.vx = Math.max(targetVx, player.vx - accel * dt);
+      } else {
+        const decel = player.grounded ? 1950 : 480;
+        if (Math.abs(player.vx) <= decel * dt) player.vx = 0;
+        else player.vx -= Math.sign(player.vx) * decel * dt;
+      }
+
+      // Wind currents
+      player.inWind = false;
+      for (const w of level.winds) {
+        if (
+          player.x + player.radius * 0.6 > w.x &&
+          player.x - player.radius * 0.6 < w.x + w.w &&
+          player.y + player.radius * 0.6 > w.y &&
+          player.y - player.radius * 0.6 < w.y + w.h
+        ) {
+          player.inWind = true;
+          if (w.vy < 0) {
+            player.vy += (-2220 * Math.abs(w.vy)) * dt;
+            if (player.vy < -370) player.vy = -370;
+          }
+          if (w.vx !== 0) {
+            player.vx += w.vx * 680 * dt;
+            const maxWindVx = 415;
+            if (Math.abs(player.vx) > maxWindVx) player.vx = Math.sign(player.vx) * maxWindVx;
+          }
+          if (Math.random() < 0.25) {
+            spawnParticle({
+              x: player.x + (Math.random() - 0.5) * 26,
+              y: player.y + (Math.random() - 0.5) * 20,
+              vx: w.vx * 180,
+              vy: w.vy * 180,
+              r: 2.5 + Math.random() * 2,
+              color: 'rgba(255,255,255,0.8)',
+              life: 0.3,
+              grav: 0,
+              kind: 'sparkle'
+            });
+          }
+        }
+      }
+
+      // Jump buffer & coyote time
+      if (jumpJustPressed && mode === 'playing') {
+        player.jumpBuf = 0.13;
+        jumpJustPressed = false;
+      } else if (player.jumpBuf > 0) {
+        player.jumpBuf -= dt;
+      }
+
+      if (player.grounded) player.coyote = 0.12;
+      else if (player.coyote > 0) player.coyote -= dt;
+
+      if (player.jumpBuf > 0 && player.coyote > 0) {
+        player.vy = JUMP_VEL;
+        player.grounded = false;
+        player.coyote = 0;
+        player.jumpBuf = 0;
+        // Squash & stretch launch
+        player.scaleX = 0.72;
+        player.scaleY = 1.38;
+        sfx.jump();
+        spawnBurst(player.x, player.y + player.radius * 0.85, '#7dd3fc', 7, 130, 'drop');
+      }
+
+      // Variable jump height
+      if (jumpReleased) {
+        if (player.vy < -210) player.vy *= 0.55;
+        jumpReleased = false;
+      }
+
+      // Gravity
+      player.vy += GRAVITY * dt;
+      if (player.vy > 920) player.vy = 920;
+
+      // Move X & resolve X collision
+      const prevBottom = player.y + player.radius;
+      player.x += player.vx * dt;
+      // World horizontal bounds
+      if (player.x < player.radius) {
+        player.x = player.radius;
+        player.vx = 0;
+      }
+      if (player.x > level.worldW - player.radius) {
+        player.x = level.worldW - player.radius;
+        player.vx = 0;
+      }
+
+      for (const plat of level.platforms) {
+        if (
+          player.y + player.radius * 0.75 > plat.y + 4 &&
+          player.y - player.radius * 0.75 < plat.y + plat.h - 4
+        ) {
+          if (player.x + player.radius > plat.x && player.x - player.radius < plat.x + plat.w) {
+            if (player.vx > 0 && player.x < plat.x + plat.w * 0.5) {
+              player.x = plat.x - player.radius;
+              player.vx = 0;
+            } else if (player.vx < 0 && player.x > plat.x + plat.w * 0.5) {
+              player.x = plat.x + plat.w + player.radius;
+              player.vx = 0;
+            }
+          }
+        }
+      }
+
+      // Move Y & resolve Y collision
+      const wasGrounded = player.grounded;
+      const landingVy = player.vy;
+      let stoodOnPlat = null;
+      player.y += player.vy * dt;
+      player.grounded = false;
+      player.onHot = false;
+
+      for (const plat of level.platforms) {
+        if (player.x + player.radius * 0.68 > plat.x && player.x - player.radius * 0.68 < plat.x + plat.w) {
+          // Landing on top
+          if (player.vy >= 0 && prevBottom <= plat.y + 18 && player.y + player.radius >= plat.y) {
+            player.y = plat.y - player.radius;
+            player.vy = 0;
+            player.grounded = true;
+            stoodOnPlat = plat;
+            if (plat.type === 'hot') player.onHot = true;
+          } else if (player.vy < 0 && player.y - player.radius <= plat.y + plat.h && player.y > plat.y + plat.h - 16) {
+            // Head bump underside (only thick/solid platforms)
+            if (plat.h >= 34) {
+              player.y = plat.y + plat.h + player.radius;
+              player.vy = 0;
+            }
+          }
+        }
+      }
+
+      // Carry player on moving platform
+      if (stoodOnPlat && stoodOnPlat.type === 'moving') {
+        player.x += stoodOnPlat.vx * dt;
+        player.y += stoodOnPlat.vy * dt;
+      }
+
+      // Landing squash & splash
+      if (!wasGrounded && player.grounded && landingVy > 150) {
+        const k = Math.min(1.2, landingVy / 620);
+        player.scaleX = 1 + 0.34 * k;
+        player.scaleY = 1 - 0.28 * k;
+        sfx.land(k);
+        spawnBurst(player.x, player.y + player.radius * 0.85, '#7dd3fc', Math.round(5 + 7 * k), 120 + 80 * k, 'drop');
+      }
+
+      // Check puddles (water refill)
+      player.wasInPuddle = player.inPuddle;
+      player.inPuddle = false;
+      if (player.grounded) {
+        for (const pd of level.puddles) {
+          if (
+            Math.abs(player.y + player.radius - pd.y) < 12 &&
+            player.x > pd.x - 4 &&
+            player.x < pd.x + pd.w + 4
+          ) {
+            player.inPuddle = true;
+            if (!player.wasInPuddle) {
+              sfx.puddleEnter();
+              spawnBurst(player.x, pd.y - 2, '#7dd3fc', 9, 140, 'drop');
+            }
+            if (player.water < 100) {
+              player.water = Math.min(100, player.water + 40 * dt);
+            }
+            player.splashTimer += dt;
+            if (player.splashTimer > 0.09) {
+              player.splashTimer = 0;
+              spawnParticle({
+                x: player.x + (Math.random() - 0.5) * player.radius * 1.4,
+                y: pd.y - 2,
+                vx: (Math.random() - 0.5) * 90 - player.vx * 0.2,
+                vy: -90 - Math.random() * 80,
+                r: 2.8 + Math.random() * 2.5,
+                color: '#7dd3fc',
+                life: 0.36,
+                grav: 440,
+                kind: 'drop'
+              });
+            }
+          }
+        }
+      }
+
+      // Hot surface evaporation
+      if (player.onHot && mode === 'playing') {
+        player.water -= 21 * dt;
+        player.steamTimer += dt;
+        if (player.steamTimer > 0.055) {
+          player.steamTimer = 0;
+          spawnParticle({
+            x: player.x + (Math.random() - 0.5) * player.radius * 1.5,
+            y: player.y + player.radius * 0.4,
+            vx: (Math.random() - 0.5) * 35,
+            vy: -55 - Math.random() * 55,
+            r: 5 + Math.random() * 4,
+            color: 'rgba(255,255,255,0.68)',
+            life: 0.55 + Math.random() * 0.35,
+            grav: -45,
+            kind: 'steam'
+          });
+        }
+        if (player.water <= 0) {
+          player.water = 0;
+          killPlayer('dry');
+          return;
+        }
+      }
+
+      // Bouncy mushrooms
+      for (const m of level.mushrooms) {
+        const dx = Math.abs(player.x - m.x);
+        const topY = m.y - 26;
+        if (dx < 38 && player.vy >= -40 && player.y + player.radius >= topY - 4 && player.y + player.radius <= m.y + 8) {
+          player.y = topY - player.radius;
+          player.vy = m.power || -820;
+          player.grounded = false;
+          m.squash = 1;
+          player.scaleX = 0.64;
+          player.scaleY = 1.48;
+          camera.shake = 4.5;
+          sfx.bounce();
+          spawnBurst(m.x, topY, '#bae6fd', 12, 185, 'drop');
+          spawnBurst(m.x, topY + 2, '#fde68a', 6, 120, 'sparkle');
+        }
+      }
+
+      // Thorns collision (forgiving hitbox)
+      if (mode === 'playing') {
+        for (const t of level.thorns) {
+          if (
+            player.x + player.radius * 0.55 > t.x + 6 &&
+            player.x - player.radius * 0.55 < t.x + t.w - 6 &&
+            player.y + player.radius * 0.62 > t.y - 20 &&
+            player.y - player.radius * 0.45 < t.y
+          ) {
+            killPlayer('thorn');
+            return;
+          }
+        }
+      }
+
+      // Collectible dew drops
+      for (const d of level.dews) {
+        if (d.collected) continue;
+        const bobY = d.y + Math.sin(worldTime * 3.1 + d.phase) * 7;
+        const dist = Math.hypot(player.x - d.x, player.y - bobY);
+        if (dist < player.radius + 22) {
+          d.collected = true;
+          const gotCount = level.dews.filter(x => x.collected).length;
+          player.water = Math.min(100, player.water + 18);
+          player.happyTimer = 0.7;
+          sfx.dew(gotCount);
+          spawnBurst(d.x, bobY, '#7dd3fc', 12, 190, 'drop');
+          spawnBurst(d.x, bobY, '#fde047', 10, 170, 'sparkle');
+          updateHUD();
+        }
+      }
+
+      // Checkpoints
+      for (const cp of level.checkpoints) {
+        if (!cp.active && Math.hypot(player.x - cp.x, player.y - (cp.y - 28)) < 48) {
+          cp.active = true;
+          respawnPoint = { x: cp.x, y: cp.y - 44 };
+          player.water = Math.min(100, player.water + 25);
+          sfx.checkpoint();
+          spawnBurst(cp.x, cp.y - 38, '#38bdf8', 14, 165, 'sparkle');
+          showToast('Kontrol noktası kaydedildi!', 1400);
+        }
+      }
+
+      // Watering & Blooming Flowers
+      player.wateringTarget = null;
+      if (mode === 'playing') {
+        for (const f of level.flowers) {
+          if (f.bloomed) {
+            f.burstTimer -= dt;
+            if (f.burstTimer <= 0 && Math.random() < 0.06) {
+              f.burstTimer = 0.8;
+              spawnParticle({
+                x: f.x + (Math.random() - 0.5) * 40,
+                y: f.y - 68,
+                vx: (Math.random() - 0.5) * 40,
+                vy: -35 - Math.random() * 25,
+                r: 3.5,
+                color: '#fef08a',
+                life: 0.75,
+                grav: 20,
+                kind: 'sparkle'
+              });
+            }
+            continue;
+          }
+          const dist = Math.hypot(player.x - f.x, player.y - (f.y - 34));
+          if (dist < 106) {
+            player.wateringTarget = f;
+            f.progress = Math.min(1, f.progress + dt * 0.92);
+            player.happyTimer = 0.25;
+            // Water stream droplets flowing from Damla to flower
+            if (Math.random() < 0.72) {
+              const tx = f.x + (Math.random() - 0.5) * 26;
+              const ty = f.y - 32 - f.progress * 30;
+              const ang = Math.atan2(ty - player.y, tx - player.x);
+              const sp = 210 + Math.random() * 110;
+              spawnParticle({
+                x: player.x + Math.cos(ang) * 14,
+                y: player.y + Math.sin(ang) * 8 - 4,
+                vx: Math.cos(ang) * sp,
+                vy: Math.sin(ang) * sp - 95,
+                r: 3 + Math.random() * 2.5,
+                color: Math.random() < 0.5 ? '#38bdf8' : '#bae6fd',
+                life: 0.34,
+                grav: 520,
+                kind: 'drop'
+              });
+            }
+            if (f.progress >= 1) {
+              f.bloomed = true;
+              sfx.bloom();
+              const flowerColors = {
+                daisy: '#fef08a',
+                poppy: '#fb7185',
+                tulip: '#f43f5e',
+                sunflower: '#facc15',
+                lily: '#e9d5ff',
+                rose: '#e11d48'
+              };
+              spawnBurst(f.x, f.y - 68, flowerColors[f.kind] || '#f472b6', 18, 220, 'sparkle');
+              spawnBurst(f.x, f.y - 68, '#4ade80', 12, 180, 'drop');
+              spawnFlowerConfetti(f.x, f.y - 70, 32);
+              updateHUD();
+
+              // Check if ALL flowers in level are bloomed!
+              if (level.flowers.every(fl => fl.bloomed)) {
+                triggerLevelWin();
+              } else {
+                showToast(`${f.name} canlandı! Diğer çiçeği bul ✿`, 2400);
+              }
+            }
+            break;
+          }
+        }
+      }
+
+      // Fall into void
+      if (player.y > level.worldH + 120) {
+        killPlayer('void');
+        return;
+      }
+
+      // Squash & stretch elastic spring return to (1, 1)
+      const kSpring = 18;
+      player.scaleX += (1 - player.scaleX) * Math.min(1, dt * kSpring);
+      player.scaleY += (1 - player.scaleY) * Math.min(1, dt * kSpring);
+      // Forward tilt while moving
+      const targetTilt = (player.vx / MOVE_SPEED) * 0.22;
+      player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 12);
+
+      // Trail droplets when moving
+      if (Math.abs(player.vx) > 55 && player.grounded) {
+        player.trailTimer += dt;
+        if (player.trailTimer > 0.085) {
+          player.trailTimer = 0;
+          spawnParticle({
+            x: player.x - player.facing * player.radius * 0.65,
+            y: player.y + player.radius * 0.72,
+            vx: -player.vx * 0.16 + (Math.random() - 0.5) * 30,
+            vy: -40 - Math.random() * 45,
+            r: 2.2 + Math.random() * 2.4,
+            color: 'rgba(125, 211, 252, 0.85)',
+            life: 0.34,
+            grav: 360,
+            kind: 'drop'
+          });
+        }
+      }
+
+      // Eye tracking & blinking
+      const txLook = player.wateringTarget
+        ? Math.sign(player.wateringTarget.x - player.x)
+        : Math.abs(player.vx) > 25
+          ? Math.sign(player.vx)
+          : player.facing;
+      const tyLook = player.vy < -120 ? -0.6 : player.vy > 180 ? 0.55 : 0;
+      player.lookX += (txLook - player.lookX) * Math.min(1, dt * 10);
+      player.lookY += (tyLook - player.lookY) * Math.min(1, dt * 10);
+
+      if (player.happyTimer > 0) player.happyTimer -= dt;
+      player.blinkTimer -= dt;
+      if (player.blinkTimer <= 0) {
+        player.blinking = true;
+        player.blinkDuration = 0.13;
+        player.blinkTimer = 2.6 + Math.random() * 2.6;
+      }
+      if (player.blinking) {
+        player.blinkDuration -= dt;
+        if (player.blinkDuration <= 0) player.blinking = false;
+      }
+
+      // Continuous audio update
+      sfx.updateLoops(dt, {
+        watering: Boolean(player.wateringTarget),
+        onHot: player.onHot,
+        inPuddle: player.inPuddle,
+        inWind: player.inWind,
+        grounded: player.grounded,
+        vx: player.vx,
+        dead: player.dead
+      });
+
+      // Camera smooth follow with look-ahead
+      const scale = getViewScale();
+      const viewW = vw / scale;
+      const viewH = vh / scale;
+      const lookAhead = player.facing * 75;
+      const targetCamX = Math.max(0, Math.min(Math.max(0, level.worldW - viewW), player.x + lookAhead - viewW * 0.42));
+      const targetCamY = Math.max(0, Math.min(Math.max(0, level.worldH - viewH), player.y - viewH * 0.56));
+      camera.x += (targetCamX - camera.x) * Math.min(1, dt * 6.5);
+      camera.y += (targetCamY - camera.y) * Math.min(1, dt * 5.2);
+      if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 28);
+
+      updateParticles(dt);
+      updateHUD();
+    }
+
+    function triggerLevelWin() {
+      mode = 'won';
+      sfx.silenceLoops();
+      sfx.victory();
+      spawnFlowerConfetti(player.x, player.y - 60, 65);
+
+      const gotStars = level.dews.filter(d => d.collected).length;
+      if (gotStars > progress.stars[levelIndex]) progress.stars[levelIndex] = gotStars;
+      progress.completed[levelIndex] = true;
+      saveProgress();
+      renderQuickLevels();
+      renderLevelGrid();
+
+      setTimeout(() => {
+        if (mode !== 'won') return;
+        const winTitle = document.getElementById('winTitle');
+        const winSub = document.getElementById('winSub');
+        const winStars = document.getElementById('winStars');
+        const winMeta = document.getElementById('winMeta');
+        const nextBtn = document.getElementById('nextLevelBtn');
+
+        const isFinal = levelIndex === LEVELS.length - 1;
+        winTitle.textContent = isFinal ? 'Büyük Bahçe Yeniden Yeşerdi!' : `${level.name} Tamamlandı!`;
+        winSub.textContent = isFinal
+          ? 'Tebrikler! Tüm çiçekleri canlandırıp Damla\'nın yolculuğunu başarıyla tamamladın.'
+          : `${level.flowerLabel} yeniden çiçek açtı. Harika iş çıkardın!`;
+
+        winStars.innerHTML = '';
+        for (let i = 0; i < 3; i++) {
+          const span = document.createElement('span');
+          span.className = 'win-star' + (i < gotStars ? ' earned' : '');
+          span.style.animationDelay = `${i * 0.14}s`;
+          span.textContent = i < gotStars ? '★' : '☆';
+          span.style.color = i < gotStars ? '#f59e0b' : '#cbd5e1';
+          winStars.appendChild(span);
+        }
+
+        const secs = Math.floor(levelElapsed);
+        const mm = String(Math.floor(secs / 60)).padStart(1, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        winMeta.textContent = `Çiğ Damlası: ${gotStars}/3  ·  Süre: ${mm}:${ss}  ·  Çiçek: ${level.flowerLabel}`;
+
+        nextBtn.style.display = isFinal ? 'none' : 'inline-flex';
+        winModal.classList.add('active');
+      }, 950);
+    }
+
+    /* ============================================================
+       9. DRAWING — ENVIRONMENT, CHARACTER, FLOWERS, EFFECTS
+    ============================================================ */
+    function drawSkyAndParallax(theme, camX, camY, isMenu = false) {
+      const grad = ctx.createLinearGradient(0, 0, 0, vh);
+      grad.addColorStop(0, theme.skyTop);
+      grad.addColorStop(0.55, theme.skyMid);
+      grad.addColorStop(1, theme.skyBot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, vw, vh);
+
+      // Soft warm sun + rotating sunbeams
+      const sunX = vw * 0.78 - (camX * 0.03) % 80;
+      const sunY = vh * 0.18;
+      ctx.save();
+      ctx.translate(sunX, sunY);
+      const halo = ctx.createRadialGradient(0, 0, 12, 0, 0, 210);
+      halo.addColorStop(0, 'rgba(255, 248, 196, 0.85)');
+      halo.addColorStop(0.32, 'rgba(255, 241, 168, 0.34)');
+      halo.addColorStop(1, 'rgba(255, 241, 168, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, 210, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gentle diagonal beams
+      ctx.rotate(worldTime * 0.04);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-26, 360);
+        ctx.lineTo(26, 360);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Sun disc
+      ctx.fillStyle = theme.sunColor;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 38, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Soft drifting clouds
+      for (const c of clouds) {
+        const cx = ((c.x + worldTime * c.speed - camX * 0.12) % (vw + 360) + (vw + 360)) % (vw + 360) - 180;
+        const cy = c.y + Math.sin(worldTime * 0.5 + c.x * 0.01) * 5;
+        drawCloud(cx, cy, c.scale, c.alpha);
+      }
+
+      // Layered parallax hills
+      drawHillLayer(theme.hill1, vh * 0.67, 56, 0.0022, camX * 0.14, 0.3);
+      drawHillLayer(theme.hill2, vh * 0.74, 46, 0.0029, camX * 0.26, 1.8);
+      drawHillTrees(theme.hill2, theme.hill3, vh * 0.78, camX * 0.32);
+      drawHillLayer(theme.hill3, vh * 0.83, 34, 0.0036, camX * 0.4, 3.2);
+
+      // Ambient drifting light motes
+      for (const m of motes) {
+        const mx = (m.x + Math.sin(worldTime * m.drift + m.phase) * 28 + vw) % vw;
+        const my = ((m.y + worldTime * m.vy) % vh + vh) % vh;
+        const pulse = 0.6 + 0.4 * Math.sin(worldTime * 2.5 + m.phase);
+        ctx.fillStyle = `rgba(255, 255, 240, ${m.alpha * pulse})`;
+        ctx.beginPath();
+        ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (isMenu) {
+        // Floating glowing water droplets for animated entry screen
+        for (const d of menuDrops) {
+          const dx = (d.x + Math.sin(worldTime * 0.9 + d.phase) * 32 + vw) % vw;
+          const dy = ((d.y + worldTime * d.vy) % (vh + 80) + (vh + 80)) % (vh + 80) - 40;
+          ctx.save();
+          ctx.translate(dx, dy);
+          ctx.globalAlpha = d.alpha;
+          const dg = ctx.createRadialGradient(-d.r * 0.3, -d.r * 0.3, 1, 0, 0, d.r * 1.4);
+          dg.addColorStop(0, '#ffffff');
+          dg.addColorStop(0.5, '#7dd3fc');
+          dg.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.moveTo(0, -d.r * 1.3);
+          ctx.bezierCurveTo(d.r * 1.1, -d.r * 0.1, d.r * 1.1, d.r, 0, d.r);
+          ctx.bezierCurveTo(-d.r * 1.1, d.r, -d.r * 1.1, -d.r * 0.1, 0, -d.r * 1.3);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawCloud(x, y, s, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.arc(28, -10, 32, 0, Math.PI * 2);
+      ctx.arc(62, -2, 26, 0, Math.PI * 2);
+      ctx.arc(84, 8, 18, 0, Math.PI * 2);
+      ctx.arc(-22, 8, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawHillLayer(color, baseY, amp, freq, offset, phase) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, vh);
+      for (let x = 0; x <= vw + 24; x += 24) {
+        const y = baseY + Math.sin((x + offset) * freq + phase) * amp + Math.cos((x + offset) * freq * 0.55) * (amp * 0.4);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(vw, vh);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawHillTrees(backColor, color, baseY, offset) {
+      const spacing = 140;
+      const startI = Math.floor(offset / spacing) - 1;
+      ctx.save();
+      for (let i = startI; i < startI + Math.ceil(vw / spacing) + 3; i++) {
+        const x = i * spacing - offset + Math.sin(i * 4.1) * 26;
+        const h = 42 + ((Math.abs(i * 37) % 34));
+        const sway = Math.sin(worldTime * 1.4 + i) * 3;
+        const y = baseY + Math.sin(i * 1.7) * 18;
+        ctx.fillStyle = i % 2 === 0 ? backColor : color;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.arc(x + sway, y - h * 0.6, h * 0.48, 0, Math.PI * 2);
+        ctx.arc(x - h * 0.3 + sway * 0.8, y - h * 0.42, h * 0.36, 0, Math.PI * 2);
+        ctx.arc(x + h * 0.3 + sway * 0.8, y - h * 0.42, h * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawSwayingForegroundGrass(baseY, color1, color2) {
+      ctx.save();
+      const step = 18;
+      for (let x = -10; x < vw + 20; x += step) {
+        const h = 26 + ((Math.abs(Math.sin(x * 0.17) * 28)));
+        const sway = Math.sin(worldTime * 1.9 + x * 0.04) * (6 + h * 0.12);
+        ctx.fillStyle = (Math.floor(x / step) % 2 === 0) ? color1 : color2;
+        ctx.beginPath();
+        ctx.moveTo(x - 6, baseY + 6);
+        ctx.quadraticCurveTo(x + sway * 0.4, baseY - h * 0.5, x + sway, baseY - h);
+        ctx.quadraticCurveTo(x + sway * 0.4 + 7, baseY - h * 0.45, x + 6, baseY + 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Subtle swaying leaf silhouettes on sides
+      drawSideLeafCluster(38, vh - 12, 1);
+      drawSideLeafCluster(vw - 38, vh - 12, -1);
+      ctx.restore();
+    }
+
+    function drawSideLeafCluster(x, y, dir) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(dir, 1);
+      const sway = Math.sin(worldTime * 1.4 + dir) * 0.08;
+      const leaves = [
+        { ang: -0.6, len: 120, wid: 28, col: '#2f8a53' },
+        { ang: -1.05, len: 95, wid: 22, col: '#3fa364' },
+        { ang: -0.25, len: 82, wid: 20, col: '#267245' }
+      ];
+      for (const l of leaves) {
+        ctx.save();
+        ctx.rotate(l.ang + sway);
+        ctx.fillStyle = l.col;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(l.len * 0.45, -l.wid, l.len, 0);
+        ctx.quadraticCurveTo(l.len * 0.45, l.wid, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawPlatform(p, theme) {
+      // Moving platform rail guide
+      if (p.type === 'moving') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.58)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 8]);
+        const gx1 = p.baseX + p.w / 2;
+        const gy1 = p.baseY + p.h / 2;
+        const gx2 = gx1 + (p.moveX || 0);
+        const gy2 = gy1 + (p.moveY || 0);
+        ctx.beginPath();
+        ctx.moveTo(gx1, gy1);
+        ctx.lineTo(gx2, gy2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.beginPath();
+        ctx.arc(gx1, gy1, 5, 0, Math.PI * 2);
+        ctx.arc(gx2, gy2, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      const r = 14;
+      if (p.type === 'grass') {
+        // Dirt body
+        const dg = ctx.createLinearGradient(0, p.y, 0, p.y + Math.min(260, p.h));
+        dg.addColorStop(0, theme.dirtTop);
+        dg.addColorStop(1, theme.dirtBot);
+        roundRect(p.x, p.y + 8, p.w, p.h - 8, r);
+        ctx.fillStyle = dg;
+        ctx.fill();
+
+        // Subtle stone/soil pebbles for organic texture
+        ctx.fillStyle = 'rgba(0,0,0,0.09)';
+        for (let sx = p.x + 24; sx < p.x + p.w - 24; sx += 56) {
+          const sy = p.y + 42 + ((sx * 13) % 28);
+          if (sy < p.y + p.h - 14) {
+            ctx.beginPath();
+            ctx.ellipse(sx, sy, 10, 6, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Lush overhanging grass top
+        roundRect(p.x - 3, p.y, p.w + 6, 22, 10);
+        ctx.fillStyle = theme.grassSide;
+        ctx.fill();
+        roundRect(p.x - 2, p.y, p.w + 4, 15, 9);
+        ctx.fillStyle = theme.grassTop;
+        ctx.fill();
+
+        // Grass tufts along edge
+        ctx.fillStyle = theme.grassTop;
+        for (let tx = p.x + 16; tx < p.x + p.w - 16; tx += 34) {
+          const sw = Math.sin(worldTime * 2.1 + tx * 0.05) * 2.5;
+          ctx.beginPath();
+          ctx.moveTo(tx - 5, p.y + 2);
+          ctx.lineTo(tx + sw, p.y - 8);
+          ctx.lineTo(tx + 5, p.y + 2);
+          ctx.fill();
+        }
+      } else if (p.type === 'hot') {
+        // Scorched sandstone/hot rock surface
+        const hg = ctx.createLinearGradient(0, p.y, 0, p.y + Math.min(220, p.h));
+        hg.addColorStop(0, '#f97316');
+        hg.addColorStop(0.14, '#c2592c');
+        hg.addColorStop(1, '#6b2c1a');
+        roundRect(p.x, p.y, p.w, p.h, 12);
+        ctx.fillStyle = hg;
+        ctx.fill();
+
+        // Glowing sunlit hot crust
+        roundRect(p.x, p.y, p.w, 14, 7);
+        const pulse = 0.8 + 0.2 * Math.sin(worldTime * 5 + p.x);
+        ctx.fillStyle = `rgba(253, 186, 116, ${pulse})`;
+        ctx.fill();
+
+        // Heat shimmer waves rising above hot platform
+        ctx.strokeStyle = 'rgba(254, 215, 170, 0.55)';
+        ctx.lineWidth = 2;
+        for (let hx = p.x + 24; hx < p.x + p.w - 20; hx += 46) {
+          const shift = (worldTime * 26 + hx) % 28;
+          ctx.globalAlpha = (1 - shift / 28) * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(hx, p.y - 4 - shift);
+          ctx.quadraticCurveTo(hx + 6, p.y - 12 - shift, hx, p.y - 20 - shift);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      } else if (p.type === 'wood' || p.type === 'moving') {
+        // Carved mossy timber slab
+        const wg = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        wg.addColorStop(0, p.type === 'moving' ? '#c8a172' : '#b88454');
+        wg.addColorStop(1, p.type === 'moving' ? '#8c6640' : '#7b5230');
+        roundRect(p.x, p.y, p.w, p.h, 10);
+        ctx.fillStyle = wg;
+        ctx.fill();
+        ctx.strokeStyle = '#5c3c22';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Moss trim on top
+        roundRect(p.x + 3, p.y, p.w - 6, 9, 5);
+        ctx.fillStyle = p.type === 'moving' ? '#58c97a' : '#4ec968';
+        ctx.fill();
+
+        // Moving arrow emblem inside slab
+        if (p.type === 'moving') {
+          ctx.fillStyle = 'rgba(255,255,255,0.7)';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(Math.abs(p.moveY || 0) > Math.abs(p.moveX || 0) ? '↕' : '↔', p.x + p.w / 2, p.y + p.h / 2 + 3);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawPuddle(pd) {
+      ctx.save();
+      const grad = ctx.createLinearGradient(pd.x, pd.y - 5, pd.x, pd.y + 11);
+      grad.addColorStop(0, '#bae6fd');
+      grad.addColorStop(0.5, '#38bdf8');
+      grad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(pd.x, pd.y + 1);
+      for (let x = 0; x <= pd.w; x += 12) {
+        const wave = Math.sin(worldTime * 4 + x * 0.14) * 2.1;
+        ctx.lineTo(pd.x + x, pd.y - 2 + wave);
+      }
+      ctx.quadraticCurveTo(pd.x + pd.w + 4, pd.y + 8, pd.x + pd.w - 10, pd.y + 10);
+      ctx.lineTo(pd.x + 10, pd.y + 10);
+      ctx.quadraticCurveTo(pd.x - 4, pd.y + 8, pd.x, pd.y + 1);
+      ctx.fill();
+
+      // Specular shimmer line
+      ctx.strokeStyle = 'rgba(255,255,255,0.78)';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      const shX = pd.x + 18 + Math.sin(worldTime * 2 + pd.x) * 8;
+      ctx.beginPath();
+      ctx.moveTo(shX, pd.y + 2);
+      ctx.lineTo(shX + pd.w * 0.36, pd.y + 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawMushroom(m) {
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      const sq = Math.sin(m.squash * Math.PI) * 0.35;
+      ctx.scale(1 + sq, 1 - sq * 0.9);
+
+      // Stem
+      ctx.fillStyle = '#f5e7d0';
+      roundRect(-11, -24, 22, 26, 7);
+      ctx.fill();
+      ctx.strokeStyle = '#c8aa86';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Coral bouncy cap
+      const cg = ctx.createRadialGradient(-8, -32, 4, 0, -24, 38);
+      cg.addColorStop(0, '#fb7185');
+      cg.addColorStop(0.55, '#e11d48');
+      cg.addColorStop(1, '#be123c');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.ellipse(0, -22, 34, 20, 0, Math.PI, Math.PI * 2);
+      ctx.quadraticCurveTo(32, -14, 0, -14);
+      ctx.quadraticCurveTo(-32, -14, -34, -22);
+      ctx.fill();
+
+      // Cream dots
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.ellipse(-14, -29, 6, 4.5, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(4, -33, 5.5, 4, 0.1, 0, Math.PI * 2);
+      ctx.ellipse(18, -26, 5, 3.8, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawThorns(t) {
+      ctx.save();
+      const count = Math.max(2, Math.round(t.w / 18));
+      const sw = t.w / count;
+      for (let i = 0; i < count; i++) {
+        const bx = t.x + i * sw;
+        const h = 22 + (i % 2) * 7;
+        const grad = ctx.createLinearGradient(0, t.y - h, 0, t.y);
+        grad.addColorStop(0, '#fb7185');
+        grad.addColorStop(0.35, '#9f1239');
+        grad.addColorStop(1, '#3b1c26');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(bx - 1, t.y + 2);
+        ctx.lineTo(bx + sw * 0.5, t.y - h);
+        ctx.lineTo(bx + sw + 1, t.y + 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#4c0519';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawWind(w) {
+      ctx.save();
+      const bg = ctx.createLinearGradient(
+        w.x, w.y + (w.vy < 0 ? w.h : 0),
+        w.x + (w.vx > 0 ? w.w : 0), w.y
+      );
+      bg.addColorStop(0, 'rgba(255,255,255,0.03)');
+      bg.addColorStop(0.5, 'rgba(224,247,255,0.22)');
+      bg.addColorStop(1, 'rgba(255,255,255,0.03)');
+      ctx.fillStyle = bg;
+      roundRect(w.x, w.y, w.w, w.h, 18);
+      ctx.fill();
+
+      // Animated swirling air ribbons
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      const vertical = Math.abs(w.vy) > Math.abs(w.vx);
+      const streaks = 5;
+      for (let i = 0; i < streaks; i++) {
+        const prog = ((worldTime * 0.95 + i / streaks) % 1);
+        ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.8;
+        ctx.beginPath();
+        if (vertical) {
+          const sx = w.x + (i + 0.5) * (w.w / streaks);
+          const sy = w.y + w.h - prog * w.h;
+          ctx.moveTo(sx + Math.sin(prog * 8) * 7, sy + 24);
+          ctx.quadraticCurveTo(sx - Math.sin(prog * 8) * 8, sy, sx + Math.sin(prog * 8) * 5, sy - 26);
+        } else {
+          const sy = w.y + (i + 0.5) * (w.h / streaks);
+          const sx = w.x + prog * w.w;
+          ctx.moveTo(sx - 28, sy + Math.sin(prog * 8) * 6);
+          ctx.quadraticCurveTo(sx, sy - Math.sin(prog * 8) * 6, sx + 28, sy + Math.sin(prog * 8) * 4);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawDewStar(d) {
+      if (d.collected) return;
+      const by = d.y + Math.sin(worldTime * 3.1 + d.phase) * 7;
+      ctx.save();
+      ctx.translate(d.x, by);
+
+      // Halo glow
+      const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+      halo.addColorStop(0, 'rgba(254, 240, 138, 0.75)');
+      halo.addColorStop(0.5, 'rgba(56, 189, 248, 0.28)');
+      halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crystal dew star
+      ctx.rotate(Math.sin(worldTime * 2 + d.phase) * 0.14);
+      const sg = ctx.createRadialGradient(-3, -4, 1, 0, 0, 16);
+      sg.addColorStop(0, '#ffffff');
+      sg.addColorStop(0.45, '#fde047');
+      sg.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = sg;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const spikes = 4;
+      for (let i = 0; i < spikes * 2; i++) {
+        const r = i % 2 === 0 ? 15 : 6.2;
+        const a = (i * Math.PI) / spikes - Math.PI / 2;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawCheckpoint(cp) {
+      ctx.save();
+      ctx.translate(cp.x, cp.y);
+      // Stone cairn
+      ctx.fillStyle = '#6b7280';
+      ctx.beginPath();
+      ctx.ellipse(0, -5, 16, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Stem
+      ctx.strokeStyle = cp.active ? '#0284c7' : '#78716c';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(0, -48);
+      ctx.stroke();
+
+      // Water crystal beacon
+      const pulse = cp.active ? 1 + Math.sin(worldTime * 5) * 0.14 : 1;
+      ctx.translate(0, -54);
+      ctx.scale(pulse, pulse);
+      if (cp.active) {
+        const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
+        g.addColorStop(0, 'rgba(56,189,248,0.85)');
+        g.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = cp.active ? '#38bdf8' : '#cbd5e1';
+      ctx.strokeStyle = cp.active ? '#ffffff' : '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.bezierCurveTo(9, -1, 9, 9, 0, 9);
+      ctx.bezierCurveTo(-9, 9, -9, -1, 0, -11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGardenSign(s) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.fillStyle = '#7b5230';
+      roundRect(-4, -36, 8, 38, 3);
+      ctx.fill();
+      ctx.fillStyle = '#f5e1c0';
+      ctx.strokeStyle = '#7b5230';
+      ctx.lineWidth = 2.5;
+      roundRect(-24, -64, 48, 32, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#2d4a5a';
+      ctx.font = 'bold 15px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = s.kind === 'move' ? '← →' : s.kind === 'jump' ? '↑' : s.kind === 'bounce' ? '⤴' : s.kind === 'heat' ? '☀' : s.kind === 'wind' ? '≈' : '✿';
+      ctx.fillText(label, 0, -47);
+      ctx.restore();
+    }
+
+    function lerpColor(hexA, hexB, t) {
+      const a = parseInt(hexA.slice(1), 16);
+      const b = parseInt(hexB.slice(1), 16);
+      const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+      const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+      const rr = Math.round(ar + (br - ar) * t);
+      const rg = Math.round(ag + (bg - ag) * t);
+      const rb = Math.round(ab + (bb - ab) * t);
+      return `rgb(${rr},${rg},${rb})`;
+    }
+
+    function drawFlower(f) {
+      const p = f.progress; // 0 = wilted, 1 = blooming
+      const sway = Math.sin(worldTime * (1.8 + p * 0.6) + f.swayPhase) * (3 + p * 4);
+
+      ctx.save();
+      ctx.translate(f.x, f.y);
+
+      // Soil mound
+      ctx.fillStyle = lerpColor('#8a684a', '#593b23', p * 0.5);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 26, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle glowing droplet prompt when unwatered
+      if (!f.bloomed) {
+        const py = -102 + Math.sin(worldTime * 3.5) * 6;
+        ctx.save();
+        ctx.globalAlpha = 0.86;
+        ctx.fillStyle = '#38bdf8';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, py - 10);
+        ctx.bezierCurveTo(8, py - 1, 8, py + 8, 0, py + 8);
+        ctx.bezierCurveTo(-8, py + 8, -8, py - 1, 0, py - 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Watering progress ring
+      if (p > 0.01 && !f.bloomed) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, -60, 42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#0ea5e9';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, -60, 42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Stem straightening from drooping brown to lush emerald
+      const stemColor = lerpColor('#8a6d43', '#1ea84f', p);
+      const leafColor = lerpColor('#9c7b4f', '#34d36a', p);
+      const headX = (1 - p) * 28 + sway * p;
+      const headY = -(38 + p * 44);
+      const ctrlX = (1 - p) * 32 + sway * 0.4;
+      const ctrlY = -(32 + p * 14);
+
+      ctx.strokeStyle = stemColor;
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -2);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, headX, headY);
+      ctx.stroke();
+
+      // Leaves unfolding
+      [-1, 1].forEach(side => {
+        ctx.save();
+        ctx.translate(ctrlX * 0.45, -26 - p * 14);
+        const droop = (1 - p) * 0.75;
+        ctx.rotate(side * (0.65 + droop) + sway * 0.015);
+        ctx.fillStyle = leafColor;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(side * (16 + p * 12), -14 * p - 3, side * (22 + p * 16), 2);
+        ctx.quadraticCurveTo(side * (12 + p * 10), 10, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Flower head
+      ctx.translate(headX, headY);
+      const droopAngle = (1 - p) * 1.15;
+      ctx.rotate(droopAngle + sway * 0.02);
+      const bloomScale = 0.62 + 0.56 * p;
+      ctx.scale(bloomScale, bloomScale);
+
+      // Bloom glow
+      if (p > 0.6) {
+        const gg = ctx.createRadialGradient(0, 0, 4, 0, 0, 52);
+        gg.addColorStop(0, `rgba(255, 250, 200, ${(p - 0.6) * 0.9})`);
+        gg.addColorStop(1, 'rgba(255, 250, 200, 0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath();
+        ctx.arc(0, 0, 52, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const dryCol = '#9b8268';
+      const spread = 0.28 + 0.72 * p; // closed bud -> open bloom
+
+      if (f.kind === 'daisy') {
+        const petCol = lerpColor(dryCol, '#ffffff', p);
+        for (let i = 0; i < 10; i++) {
+          ctx.save();
+          ctx.rotate((Math.PI * 2 * i) / 10);
+          ctx.fillStyle = petCol;
+          ctx.beginPath();
+          ctx.ellipse(0, -18 * spread, 6.8, 13.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = lerpColor('#785c3a', '#facc15', p);
+        ctx.beginPath();
+        ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (f.kind === 'poppy') {
+        const petCol = lerpColor(dryCol, '#f43f5e', p);
+        for (let i = 0; i < 5; i++) {
+          ctx.save();
+          ctx.rotate((Math.PI * 2 * i) / 5);
+          ctx.fillStyle = petCol;
+          ctx.beginPath();
+          ctx.ellipse(0, -16 * spread, 12, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = lerpColor('#4a3828', '#1f2937', p);
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (f.kind === 'tulip') {
+        const p1 = lerpColor(dryCol, '#e11d48', p);
+        const p2 = lerpColor('#876e54', '#fb7185', p);
+        // Side petals
+        ctx.fillStyle = p1;
+        ctx.save(); ctx.rotate(-0.28 * spread);
+        ctx.beginPath(); ctx.ellipse(-7 * spread, -12, 10, 18, -0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        ctx.save(); ctx.rotate(0.28 * spread);
+        ctx.beginPath(); ctx.ellipse(7 * spread, -12, 10, 18, 0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // Center petal
+        ctx.fillStyle = p2;
+        ctx.beginPath(); ctx.ellipse(0, -15, 11, 20, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (f.kind === 'sunflower') {
+        const petCol = lerpColor(dryCol, '#facc15', p);
+        for (let i = 0; i < 14; i++) {
+          ctx.save();
+          ctx.rotate((Math.PI * 2 * i) / 14);
+          ctx.fillStyle = i % 2 === 0 ? petCol : lerpColor(dryCol, '#f59e0b', p);
+          ctx.beginPath();
+          ctx.ellipse(0, -21 * spread, 6, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = lerpColor('#5c4530', '#451a03', p);
+        ctx.beginPath();
+        ctx.arc(0, 0, 13.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#92400e';
+        for (let k = 0; k < 6; k++) {
+          ctx.beginPath();
+          ctx.arc(Math.cos(k) * 6, Math.sin(k) * 6, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (f.kind === 'lily') {
+        const petCol = lerpColor(dryCol, '#f5f3ff', p);
+        const edgeCol = lerpColor('#8a725a', '#c084fc', p);
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate((Math.PI * 2 * i) / 6);
+          ctx.fillStyle = i % 2 === 0 ? petCol : lerpColor(dryCol, '#ede9fe', p);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(-9, -15 * spread, 0, -27 * spread);
+          ctx.quadraticCurveTo(9, -15 * spread, 0, 0);
+          ctx.fill();
+          ctx.strokeStyle = edgeCol;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (f.kind === 'rose') {
+        const outer = lerpColor(dryCol, '#be123c', p);
+        const mid = lerpColor('#8a725a', '#e11d48', p);
+        const inner = lerpColor('#786049', '#fb7185', p);
+        for (let i = 0; i < 7; i++) {
+          ctx.save();
+          ctx.rotate((Math.PI * 2 * i) / 7);
+          ctx.fillStyle = outer;
+          ctx.beginPath();
+          ctx.arc(0, -13 * spread, 11.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        for (let i = 0; i < 5; i++) {
+          ctx.save();
+          ctx.rotate((Math.PI * 2 * i) / 5 + 0.3);
+          ctx.fillStyle = mid;
+          ctx.beginPath();
+          ctx.arc(0, -7 * spread, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = inner;
+        ctx.beginPath();
+        ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffe4e6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4, 0, Math.PI * 1.4);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawDropletCharacter(x, y, r, sx, sy, tilt, lookX, lookY, blinking, happy, lowWater, fullGlow = false) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (fullGlow) {
+        const aura = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.65);
+        aura.addColorStop(0, 'rgba(125,211,252,0.34)');
+        aura.addColorStop(1, 'rgba(125,211,252,0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.rotate(tilt);
+      ctx.scale(sx, sy);
+
+      // Teardrop silhouette
+      const g = ctx.createRadialGradient(-r * 0.32, -r * 0.25, r * 0.12, 0, r * 0.15, r * 1.38);
+      if (lowWater) {
+        g.addColorStop(0, '#e0f2fe');
+        g.addColorStop(0.55, '#60a5fa');
+        g.addColorStop(1, '#1d4ed8');
+      } else {
+        g.addColorStop(0, '#e6f9ff');
+        g.addColorStop(0.42, '#38bdf8');
+        g.addColorStop(1, '#0284c7');
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.24);
+      ctx.bezierCurveTo(r * 0.82, -r * 0.38, r * 1.12, r * 0.28, r * 0.92, r * 0.72);
+      ctx.bezierCurveTo(r * 0.72, r * 1.08, -r * 0.72, r * 1.08, -r * 0.92, r * 0.72);
+      ctx.bezierCurveTo(-r * 1.12, r * 0.28, -r * 0.82, -r * 0.38, 0, -r * 1.24);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      // Subtle glossy rim
+      ctx.lineWidth = Math.max(1.8, r * 0.1);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.stroke();
+
+      // Inner translucent caustic crescent near bottom
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.62, r * 0.56, r * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Primary specular shine
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.34, -r * 0.2, r * 0.19, r * 0.34, 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-r * 0.46, r * 0.18, r * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive cute eyes
+      const exOff = lookX * r * 0.16;
+      const eyOff = lookY * r * 0.12;
+      const eyeY = r * 0.1 + eyOff;
+      const sep = r * 0.3;
+
+      if (happy) {
+        // Joyful squinting arches ^ ^
+        ctx.strokeStyle = '#0c2e42';
+        ctx.lineWidth = Math.max(2, r * 0.11);
+        ctx.lineCap = 'round';
+        [-sep, sep].forEach(ox => {
+          ctx.beginPath();
+          ctx.arc(ox + exOff, eyeY + r * 0.05, r * 0.15, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.stroke();
+        });
+      } else if (blinking) {
+        ctx.strokeStyle = '#0c2e42';
+        ctx.lineWidth = Math.max(2, r * 0.1);
+        ctx.lineCap = 'round';
+        [-sep, sep].forEach(ox => {
+          ctx.beginPath();
+          ctx.moveTo(ox + exOff - r * 0.14, eyeY);
+          ctx.lineTo(ox + exOff + r * 0.14, eyeY);
+          ctx.stroke();
+        });
+      } else {
+        [-sep, sep].forEach(ox => {
+          ctx.fillStyle = '#0c2e42';
+          ctx.beginPath();
+          ctx.ellipse(ox + exOff, eyeY, r * 0.14, r * 0.17, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ox + exOff - r * 0.05, eyeY - r * 0.06, r * 0.055, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Rosy cheeks
+      ctx.fillStyle = lowWater ? 'rgba(249,115,22,0.28)' : 'rgba(251,113,133,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(-sep * 1.48 + exOff * 0.6, eyeY + r * 0.24, r * 0.13, r * 0.08, 0, 0, Math.PI * 2);
+      ctx.ellipse(sep * 1.48 + exOff * 0.6, eyeY + r * 0.24, r * 0.13, r * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute smile or worried mouth
+      ctx.strokeStyle = '#0c2e42';
+      ctx.lineWidth = Math.max(1.8, r * 0.085);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (lowWater) {
+        ctx.arc(exOff * 0.8, eyeY + r * 0.42, r * 0.12, Math.PI * 1.2, Math.PI * 1.8);
+      } else {
+        ctx.arc(exOff * 0.8, eyeY + r * 0.22, r * 0.14, Math.PI * 0.18, Math.PI * 0.82);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawParticles() {
+      for (const p of particles) {
+        const a = Math.max(0, p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = a * p.alpha;
+        ctx.translate(p.x, p.y);
+        if (p.kind === 'sparkle') {
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const rr = i % 2 === 0 ? p.r : p.r * 0.35;
+            const ang = (i * Math.PI) / 4;
+            if (i === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+            else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.r * (p.kind === 'steam' ? 1 : (0.55 + 0.45 * a)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      for (const c of confetti) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, c.life);
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+        ctx.restore();
+      }
+    }
+
+    function roundRect(x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawMenuScene() {
+      const menuTheme = LEVELS[0].theme;
+      drawSkyAndParallax(menuTheme, worldTime * 18, 0, true);
+      drawSwayingForegroundGrass(vh - 8, '#2d8b50', '#3ca862');
+
+      // Animated smiling droplet hero resting on bottom-left grassy mound looking at mouse
+      const dx = Math.max(90, vw * 0.14);
+      const dy = vh - 58 + Math.sin(worldTime * 3.1) * 5;
+      const breathX = 1 + Math.sin(worldTime * 3.1) * 0.04;
+      const breathY = 1 - Math.sin(worldTime * 3.1) * 0.04;
+      const angX = Math.max(-1, Math.min(1, (pointer.x - dx) / 280));
+      const angY = Math.max(-1, Math.min(1, (pointer.y - dy) / 280));
+      const blink = (worldTime % 4.1) > 3.97;
+      drawDropletCharacter(dx, dy, 29, breathX, breathY, angX * 0.1, angX, angY, blink, false, false, true);
+
+      // Decorative blooming daisy on bottom-right side of menu
+      drawFlower({
+        x: Math.min(vw - 95, vw * 0.86),
+        y: vh - 22,
+        kind: 'daisy',
+        progress: 1,
+        bloomed: true,
+        swayPhase: 1.2
+      });
+    }
+
+    function drawGameScene() {
+      drawSkyAndParallax(level.theme, camera.x, camera.y, false);
+
+      const scale = getViewScale();
+      const sx = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake : 0;
+      const sy = camera.shake > 0 ? (Math.random() - 0.5) * camera.shake : 0;
+
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-camera.x + sx, -camera.y + sy);
+
+      // Background wind streams
+      for (const w of level.winds) drawWind(w);
+
+      // Signs
+      for (const s of level.signs) drawGardenSign(s);
+
+      // Platforms
+      for (const p of level.platforms) drawPlatform(p, level.theme);
+
+      // Puddles on platforms
+      for (const pd of level.puddles) drawPuddle(pd);
+
+      // Checkpoints
+      for (const cp of level.checkpoints) drawCheckpoint(cp);
+
+      // Mushrooms & Thorns
+      for (const m of level.mushrooms) drawMushroom(m);
+      for (const t of level.thorns) drawThorns(t);
+
+      // Dew stars
+      for (const d of level.dews) drawDewStar(d);
+
+      // Flowers
+      for (const f of level.flowers) drawFlower(f);
+
+      // Player character
+      if (player && !player.dead) {
+        drawDropletCharacter(
+          player.x,
+          player.y,
+          player.radius,
+          player.scaleX,
+          player.scaleY,
+          player.tilt,
+          player.lookX,
+          player.lookY,
+          player.blinking,
+          player.happyTimer > 0 || mode === 'won',
+          player.water <= 26,
+          player.water >= 95
+        );
+      }
+
+      drawParticles();
+      ctx.restore();
+    }
+
+    /* ============================================================
+       10. MAIN LOOP
+    ============================================================ */
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      worldTime += dt;
+
+      if (mode === 'menu') {
+        drawMenuScene();
+      } else {
+        updateGameplay(dt);
+        drawGameScene();
+      }
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    /* ============================================================
+       11. UI WIRING & MENU CARDS
+    ============================================================ */
+    function renderQuickLevels() {
+      const box = document.getElementById('quickLevels');
+      box.innerHTML = '';
+      LEVELS.forEach((lv, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quick-lvl' + (progress.completed[i] ? ' done' : '');
+        const starsStr = '★'.repeat(progress.stars[i]) + '☆'.repeat(3 - progress.stars[i]);
+        btn.innerHTML = `
+          <span class="quick-lvl-num"><span>${lv.flowerIcon}</span><span>${lv.id}</span></span>
+          <span class="quick-lvl-name">${lv.name}</span>
+          <span class="quick-lvl-stars">${starsStr}</span>
+        `;
+        btn.addEventListener('mouseenter', () => sfx.uiHover());
+        btn.addEventListener('click', () => {
+          sfx.unlock();
+          sfx.uiClick(true);
+          loadLevel(i, false);
+        });
+        box.appendChild(btn);
+      });
+    }
+
+    function renderLevelGrid() {
+      const grid = document.getElementById('levelGrid');
+      grid.innerHTML = '';
+      LEVELS.forEach((lv, i) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'level-card' + (progress.completed[i] ? ' done' : '');
+        const starsStr = '★'.repeat(progress.stars[i]) + '☆'.repeat(3 - progress.stars[i]);
+        card.innerHTML = `
+          <div class="level-card-top">
+            <span>Bölüm ${lv.id}</span>
+            <span>${lv.flowerIcon} ${progress.completed[i] ? '✓' : ''}</span>
+          </div>
+          <h3 class="level-card-title">${lv.name}</h3>
+          <p class="level-card-desc">${lv.shortDesc}</p>
+          <div class="level-card-stars">
+            <span>${starsStr}</span>
+            <span style="color:#0284c7;font-size:0.78rem;">${lv.flowerLabel}</span>
+          </div>
+        `;
+        card.addEventListener('mouseenter', () => sfx.uiHover());
+        card.addEventListener('click', () => {
+          sfx.unlock();
+          sfx.uiClick(true);
+          loadLevel(i, false);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function goMenu() {
+      mode = 'menu';
+      sfx.silenceLoops();
+      hud.classList.remove('active');
+      touchControls.classList.remove('active');
+      winModal.classList.remove('active');
+      levelsModal.classList.remove('active');
+      menuScreen.classList.add('active');
+      renderQuickLevels();
+    }
+
+    // Wire buttons with elastic hover & water click foley
+    function wireBtn(el, handler) {
+      el.addEventListener('mouseenter', () => sfx.uiHover());
+      el.addEventListener('click', e => {
+        sfx.unlock();
+        sfx.uiClick(true);
+        handler(e);
+      });
+    }
+
+    wireBtn(document.getElementById('playBtn'), () => {
+      // Resume first uncompleted level or Level 1
+      const firstUnfinished = progress.completed.indexOf(false);
+      loadLevel(firstUnfinished >= 0 ? firstUnfinished : 0, false);
+    });
+    wireBtn(document.getElementById('levelsBtn'), () => {
+      renderLevelGrid();
+      levelsModal.classList.add('active');
+    });
+    wireBtn(document.getElementById('closeLevelsBtn'), () => levelsModal.classList.remove('active'));
+    wireBtn(document.getElementById('restartBtn'), () => restartLevel(true));
+    wireBtn(document.getElementById('homeBtn'), goMenu);
+    wireBtn(document.getElementById('nextLevelBtn'), () => {
+      if (levelIndex < LEVELS.length - 1) loadLevel(levelIndex + 1, false);
+      else goMenu();
+    });
+    wireBtn(document.getElementById('replayLevelBtn'), () => loadLevel(levelIndex, false));
+    wireBtn(document.getElementById('winMenuBtn'), goMenu);
+
+    menuMuteBtn.addEventListener('click', () => {
+      sfx.toggleMute();
+      syncMuteIcons();
+    });
+    hudMuteBtn.addEventListener('click', () => {
+      sfx.toggleMute();
+      syncMuteIcons();
+    });
+
+    // Unlock audio smoothly on first pointer interaction anywhere
+    window.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+
+    renderQuickLevels();
+    renderLevelGrid();
+  })();
+  </script>
+</body>
+</html>

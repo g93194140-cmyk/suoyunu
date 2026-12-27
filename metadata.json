@@ -1,0 +1,6 @@
+{
+  "name": "Damla'nın Yolculuğu",
+  "description": "Sevimli bir su damlacığını engellerden ve bulmacalardan geçirerek solmuş çiçekleri canlandırdığınız 2D platform-bulmaca oyunu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
